@@ -152,7 +152,7 @@ button.primary:active {
 /* --------------------------------------------------------------------------
    TABELAS DE NOTAS, FREQUÊNCIA E MATRÍCULAS
    -------------------------------------------------------------------------- */
-table {
+table:where(:not(.sagres-folha-a4 *)) {
   width: 100%;
   border-collapse: collapse;
   background-color: var(--hive-surface);
@@ -161,13 +161,13 @@ table {
   overflow: hidden;
 }
 
-thead {
+thead:where(:not(.sagres-folha-a4 *)) {
   background-color: var(--hive-dark) !important;
   color: #FAFAFA !important;
   border-bottom: 3px solid var(--hive-yellow);
 }
 
-thead th {
+thead th:where(:not(.sagres-folha-a4 *)) {
   font-family: var(--font-display);
   font-weight: 700;
   text-transform: uppercase;
@@ -177,16 +177,16 @@ thead th {
   text-align: left;
 }
 
-tbody tr {
+tbody tr:where(:not(.sagres-folha-a4 *)) {
   border-bottom: 1px solid var(--hive-border-subtle);
   transition: background-color 0.12s ease;
 }
 
-tbody tr:hover {
+tbody tr:hover:where(:not(.sagres-folha-a4 *)) {
   background-color: #FEF9C3; /* Amarelo bem suave ao passar o mouse na linha */
 }
 
-tbody td {
+tbody td:where(:not(.sagres-folha-a4 *)) {
   padding: 0.75rem 1rem;
   font-size: 0.92rem;
 }
@@ -246,20 +246,50 @@ input:focus, select:focus, textarea:focus {
 /* --------------------------------------------------------------------------
    TELA DE LOGIN (Fundo Geométrico Vibrante)
    -------------------------------------------------------------------------- */
-.login-page, .auth-container {
-  min-height: 100vh;
-  background-color: var(--hive-yellow);
-  background-image: radial-gradient(var(--hive-dark) 1px, transparent 1px);
-  background-size: 24px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100svh;
+  background: #fff;
 }
-
-.login-card, .auth-box {
-  background-color: #FFFFFF;
-  border: 3px solid var(--hive-dark);
-  border-radius: 16px;
-  box-shadow: 8px 8px 0px var(--hive-dark);
-  padding: 2.5rem;
+.login-page .login-hero {
+  justify-content: center;
+  padding: clamp(2rem, 6vw, 7rem);
+  background: #20201e;
+  border-bottom: 8px solid var(--hive-yellow);
+}
+.login-hero .brand { position: absolute; inset: 3rem auto auto clamp(2rem, 6vw, 7rem); }
+.login-page .login-hero::before {
+  border: clamp(2rem, 5vw, 5rem) solid var(--hive-yellow);
+  background: transparent; border-radius: 16%; transform: rotate(30deg);
+  top: auto; bottom: -13rem; right: -8rem; opacity: .9;
+}
+.login-page .login-hero::after { display: none; }
+.login-hero h1 { max-width: 9ch; }
+.login-panel { min-width: 0; background: #faf9f5; }
+.login-card { max-width: 28rem; }
+.login-card__heading { margin: 0 0 2rem; }
+.login-card .input-shell input { min-width: 0; }
+.login-card .section-label { color: #625120; }
+@media (max-width: 760px) {
+  .login-page { display: block; background: #faf9f5; }
+  .login-page .login-hero { min-height: 0; padding: 1.25rem max(1.25rem, calc((100vw - 28rem) / 2)); border-width: 4px; }
+  .login-hero .brand { position: static; }
+  .login-hero .brand img { max-height: 32px; }
+  .login-hero__content, .login-page .login-hero::before { display: none; }
+  .login-panel { padding: 2rem 1.25rem; min-height: auto; }
+  .login-card .form-label-row { flex-wrap: wrap; gap: .4rem; }
+}
+.cadastro-usuario { max-width: 56rem; margin-inline: auto; width: 100%; }
+.cadastro-form { background: white; border: 1px solid #d9d9d4; border-top: 4px solid var(--hive-yellow); border-radius: 14px; padding: clamp(1rem, 3vw, 2rem); }
+.cadastro-form fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 2rem; }
+.cadastro-form legend { font-size: 1.12rem; font-weight: 700; padding: 0; margin-bottom: 1rem; }
+.cadastro-campos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem 1.5rem; }
+.cadastro-campos label { display: grid; gap: .4rem; margin: 0; font-weight: 600; }
+.cadastro-campos input { width: 100%; min-width: 0; min-height: 44px; font-size: 1rem; }
+.cadastro-acoes { border-top: 1px solid #ddd; padding-top: 1rem; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-end; }
+.cadastro-acoes button { width: auto; padding-inline: 1.3rem; }
+@media (max-width: 640px) {
+  .cadastro-campos { grid-template-columns: minmax(0,1fr); }
+  .cadastro-acoes button { flex: 1; }
 }

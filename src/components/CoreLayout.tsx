@@ -90,7 +90,7 @@ export function CoreLayout() {
         <div className="sidebar__top">
           <Link to="/" className="brand" aria-label="Hive64" style={{ display: 'flex', alignItems: 'center' }}>
             <img
-              src="/logo-hive64-horizontal.svg"
+              src={`${import.meta.env.BASE_URL}logo-hive64-horizontal.svg`}
               alt="Hive64"
               style={{ height: '36px', width: 'auto', maxWidth: '175px', objectFit: 'contain' }}
             />

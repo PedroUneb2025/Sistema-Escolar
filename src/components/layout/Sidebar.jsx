@@ -16,7 +16,7 @@ export function Sidebar({ isOpen, onClose }) {
     <aside className={`sidebar ${isOpen ? "sidebar--open" : ""}`} id="app-sidebar" aria-label="Menu principal">
       <div className="sidebar__top">
         <div className="brand" aria-label="Hive64" style={{ display: 'flex', alignItems: 'center' }}>
-          <img src="/logo-hive64-horizontal.svg" alt="Hive64" style={{ height: '36px', width: 'auto', maxWidth: '175px' }} />
+          <img src={`${import.meta.env.BASE_URL}logo-hive64-horizontal.svg`} alt="Hive64" style={{ height: '36px', width: 'auto', maxWidth: '175px' }} />
         </div>
         <button className="sidebar__close" type="button" onClick={onClose} aria-label="Fechar menu"><Icon name="close" /></button>
       </div>

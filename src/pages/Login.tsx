@@ -15,7 +15,7 @@ function Brand() {
   return (
     <div className="brand" aria-label="Hive64">
       <img
-        src="/logo-hive64-horizontal.svg"
+        src={`${import.meta.env.BASE_URL}logo-hive64-horizontal.svg`}
         alt="Hive64"
         style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
       />
@@ -102,26 +102,13 @@ export function Login() {
       <section className="login-hero" aria-labelledby="login-welcome-title">
         <Brand />
         <div className="login-hero__content">
-          <span className="eyebrow">Hive64</span>
-          <h1 id="login-welcome-title">Gestão Acadêmica Estruturada.</h1>
-          <p>
-            Acesse informações, serviços e documentos acadêmicos em um ambiente seguro,
-            moderno e estruturado.
-          </p>
+          <h1 id="login-welcome-title">Portal acadêmico</h1>
+          <p>Consulte suas turmas, matrículas e documentos em um só lugar.</p>
         </div>
-        <p className="login-hero__footer">Hive64 — Plataforma de Gestão Acadêmica</p>
       </section>
 
       <section className="login-panel" aria-labelledby="login-form-title">
         <div className="login-card">
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
-            <img
-              src="/logo-hive64.png"
-              alt="Hive64"
-              style={{ maxHeight: '76px', width: 'auto', maxWidth: '100%', objectFit: 'contain' }}
-            />
-          </div>
-
           <div className="login-card__heading">
             <span className="section-label">Acesso institucional</span>
             <h2 id="login-form-title">Entre na sua conta</h2>
@@ -142,7 +129,7 @@ export function Login() {
                   type="email"
                   disabled={isLoading}
                   autoComplete="username"
-                  placeholder="seuemail@uneb.br"
+                  placeholder="nome@instituicao.edu.br"
                   aria-invalid={Boolean(errors.email)}
                   aria-describedby={errors.email ? 'email-error' : undefined}
                   {...register('email')}
