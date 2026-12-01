@@ -188,17 +188,17 @@ export function Login() {
                 : emEspera ? `Aguarde ${formatarEspera(segundosRestantes)}` : 'Continuar'}
             </button>
           </form>
-          {DEMO_ENABLED && <div className="demo-credentials" style={{ marginTop: '1.5rem', background: '#e0f2fe', border: '1px solid #bae6fd' }}>
+          {DEMO_ENABLED && <div className="demo-credentials" style={{ marginTop: '1.5rem', background: 'var(--hive-cream)', border: '1px solid var(--hive-cream)' }}>
             <div style={{ width: '100%' }}>
-              <strong style={{ color: '#0369a1', fontSize: '0.85rem' }}>Acesso Rápido para Demonstração (Sem Login)</strong>
-              <p style={{ margin: '0.35rem 0 0.75rem', fontSize: '0.76rem', color: '#075985' }}>
+              <strong style={{ color: 'var(--hive-gold-ink)', fontSize: '0.85rem' }}>Acesso Rápido para Demonstração (Sem Login)</strong>
+              <p style={{ margin: '0.35rem 0 0.75rem', fontSize: '0.76rem', color: 'var(--hive-text-muted)' }}>
                 Clique abaixo para entrar diretamente e testar as telas e painéis:
               </p>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="primary-button"
-                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: '#0284c7' }}
+                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: 'var(--hive-gold-ink)' }}
                   onClick={() => {
                     loginDiretoAluno();
                     navigate('/aluno/consulta');
@@ -209,7 +209,7 @@ export function Login() {
                 <button
                   type="button"
                   className="primary-button"
-                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: '#0369a1' }}
+                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: 'var(--hive-gold-ink)' }}
                   onClick={() => {
                     loginDiretoDirecao();
                     navigate('/secretaria/gestao');

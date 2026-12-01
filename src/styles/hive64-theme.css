@@ -11,12 +11,27 @@
   --hive-dark-elevated: #27272A; /* Grafite secundário (hover na sidebar) */
   
   /* Superfícies e Textos */
-  --hive-bg: #F4F4F5;            /* Fundo geral da aplicação */
+  --hive-bg: #FFFAE9;            /* Fundo geral da aplicação */
   --hive-surface: #FFFFFF;       /* Fundo de cards e tabelas */
   --hive-text: #18181B;          /* Texto principal */
-  --hive-text-muted: #52525B;    /* Texto secundário */
+  --hive-text-muted: #605947;    /* Texto secundário */
   --hive-border: #18181B;        /* Borda marcada estilo Neo-SaaS */
-  --hive-border-subtle: #E4E4E7; /* Divisórias internas de tabela */
+  --hive-border-subtle: #DFD6BC; /* Divisórias internas de tabela */
+
+  --hive-cream: #FFF2BC;
+  --hive-gold-ink: #705100;
+  --hive-gold-deep: #57400A;
+  --blue-950: var(--hive-dark);
+  --blue-900: #342D20;
+  --blue-800: var(--hive-gold-deep);
+  --blue-700: var(--hive-gold-ink);
+  --blue-50: var(--hive-cream);
+  --yellow-500: var(--hive-yellow);
+  --yellow-300: #FFE98D;
+  --soft: var(--hive-bg);
+  --line: var(--hive-border-subtle);
+  --ink: var(--hive-text);
+  --muted: var(--hive-text-muted);
 
   /* Semântica Acadêmica (Notas e Frequência) */
   --hive-success: #10B981;       /* Aprovado / Presença */
@@ -45,7 +60,8 @@ h1, h2, h3, h4, .brand-title {
 /* --------------------------------------------------------------------------
    SIDEBAR / NAVEGAÇÃO LATERAL
    -------------------------------------------------------------------------- */
-aside, .sidebar, nav.sidebar {
+.sidebar {
+  background-image: none;
   background-color: var(--hive-dark) !important;
   color: #FAFAFA !important;
   border-right: 3px solid var(--hive-yellow);
@@ -87,6 +103,7 @@ aside a.active svg, .sidebar a.active svg, .sidebar-link.active svg, .sidebar-li
    BOTÕES CHAMATIVOS (Alto Contraste)
    -------------------------------------------------------------------------- */
 button[type="submit"],
+.primary-button,
 .btn-primary,
 button.primary {
   background-color: var(--hive-yellow) !important;
@@ -102,6 +119,7 @@ button.primary {
 }
 
 button[type="submit"]:hover,
+.primary-button:hover,
 .btn-primary:hover,
 button.primary:hover {
   background-color: var(--hive-yellow-hover) !important;
@@ -255,24 +273,25 @@ input:focus, select:focus, textarea:focus {
 .login-page .login-hero {
   justify-content: center;
   padding: clamp(2rem, 6vw, 7rem);
-  background: #20201e;
+  background: linear-gradient(145deg, #FFE991, var(--hive-yellow) 75%);
+  color: var(--hive-dark);
   border-bottom: 8px solid var(--hive-yellow);
 }
 .login-hero .brand { position: absolute; inset: 3rem auto auto clamp(2rem, 6vw, 7rem); }
 .login-page .login-hero::before {
-  border: clamp(2rem, 5vw, 5rem) solid var(--hive-yellow);
+  border: clamp(2rem, 5vw, 5rem) solid #DDA800;
   background: transparent; border-radius: 16%; transform: rotate(30deg);
   top: auto; bottom: -13rem; right: -8rem; opacity: .9;
 }
 .login-page .login-hero::after { display: none; }
 .login-hero h1 { max-width: 9ch; }
-.login-panel { min-width: 0; background: #faf9f5; }
+.login-panel { min-width: 0; background: var(--hive-bg); }
 .login-card { max-width: 28rem; }
 .login-card__heading { margin: 0 0 2rem; }
 .login-card .input-shell input { min-width: 0; }
 .login-card .section-label { color: #625120; }
 @media (max-width: 760px) {
-  .login-page { display: block; background: #faf9f5; }
+  .login-page { display: block; background: var(--hive-bg); }
   .login-page .login-hero { min-height: 0; padding: 1.25rem max(1.25rem, calc((100vw - 28rem) / 2)); border-width: 4px; }
   .login-hero .brand { position: static; }
   .login-hero .brand img { max-height: 32px; }
@@ -293,3 +312,26 @@ input:focus, select:focus, textarea:focus {
   .cadastro-campos { grid-template-columns: minmax(0,1fr); }
   .cadastro-acoes button { flex: 1; }
 }
+
+
+.login-hero .brand {
+  width: fit-content;
+  padding: .55rem .9rem;
+  border-radius: .8rem;
+  background: var(--hive-dark);
+}
+.login-hero__content p, .welcome-banner p { color: #493C22; }
+.app-header { background: #FFF7D8; }
+.welcome-banner {
+  color: var(--hive-dark);
+  background: linear-gradient(115deg, var(--hive-yellow), #FFE995);
+}
+.welcome-banner .section-label, .welcome-banner__badge small,
+.welcome-banner__badge svg { color: var(--hive-gold-deep); }
+.welcome-banner__badge { background: #FFF3C5; border-color: #C89B24; }
+.welcome-banner::after { background: var(--hive-amber); }
+.app-content table:not(.sagres-folha-a4 table) thead th {
+  background: var(--hive-cream);
+  color: var(--hive-dark);
+}
+.progress-track span { background: var(--hive-yellow-hover); }
