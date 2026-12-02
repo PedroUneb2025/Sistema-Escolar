@@ -5,7 +5,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 4px 16px rgba(3, 36, 71, 0.04);
+  box-shadow: 0 4px 16px rgba(71, 53, 3, 0.04);
   margin-bottom: 1.5rem;
 }
 
@@ -63,7 +63,7 @@
 .mes-ano-label {
   font-size: 0.95rem;
   font-weight: 800;
-  color: #1e293b;
+  color: var(--hive-text);
   text-transform: capitalize;
 }
 
@@ -78,7 +78,7 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--hive-border-subtle);
   padding-bottom: 0.4rem;
   margin-bottom: 0.2rem;
 }
@@ -86,7 +86,7 @@
 .dia-sigla-col {
   font-size: 0.82rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--hive-text);
 }
 
 .sagres-grid-dias-corpo {
@@ -103,23 +103,23 @@
   height: 32px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--hive-text);
   border-radius: 6px;
   transition: all 0.15s ease;
 }
 
 /* Dias de outros meses (cinza) */
 .celula-dia--outro-mes {
-  color: #94a3b8;
+  color: #82785E;
   font-weight: 400;
 }
 
 /* Dia de hoje (quadro cinza com número vermelho) */
 .celula-dia--hoje {
-  background: #f1f5f9;
+  background: var(--hive-bg);
   color: #dc2626 !important;
   font-weight: 800 !important;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--hive-border-subtle);
 }
 
 /* Dias com evento / feriado (laranja sólido estilo SAGRES) */
@@ -155,7 +155,7 @@
 }
 
 .evento-marcador-seta {
-  color: #1e293b;
+  color: var(--hive-text);
   font-size: 0.65rem;
   margin-top: 0.2rem;
   flex: 0 0 auto;
@@ -164,14 +164,14 @@
 .evento-titulo-texto {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--hive-text);
   line-height: 1.35;
 }
 
 .sem-eventos-mes {
   padding: 1.5rem;
   text-align: center;
-  color: #64748b;
+  color: var(--hive-text-muted);
   background: var(--soft);
   border: 1px dashed var(--line);
   border-radius: 6px;

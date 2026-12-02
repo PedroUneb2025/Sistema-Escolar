@@ -32,8 +32,30 @@ export function CadastroUsuario({ tipo }: { tipo: 'aluno' | 'professor' }) {
   };
   const campo = (name:string, label:string, type='text', required=true) => <label className="form-group" key={name}>{label}<input type={type} required={required} value={dados[name]??''} onChange={e=>set(name,e.target.value)} /></label>;
 
-  return <div className="turmas-list-page"><header className="page-header"><div><h1>Cadastrar {aluno?'aluno':'professor'}</h1><p className="text-muted">Preencha os dados para criar o cadastro e o acesso ao sistema.</p></div></header>
+  return <div className="turmas-list-page cadastro-usuario"><header className="page-header"><div><h1>Cadastrar {aluno?'aluno':'professor'}</h1><p className="text-muted">Preencha os dados para criar o cadastro e o acesso ao sistema.</p></div></header>
     {erro && <div className="form-alert" role="alert">{erro}</div>}{sucesso && <div className="success-banner" role="status">{sucesso}<button className="secondary-button" onClick={()=>navigate(aluno?'/alunos':'/professores')}>Ir para a lista</button></div>}
-    {!sucesso && <form className="form-card" onSubmit={enviar}><div className="form-grid">{campo('nome_completo','Nome completo')}{campo('email','E-mail','email')}{campo('senha','Senha','password')}{campo(aluno?'matricula':'matricula_funcional',aluno?'Matrícula':'Matrícula funcional')}{campo('cpf','CPF')}{aluno?campo('data_nascimento','Data de nascimento','date'):campo('titulacao','Titulação', 'text', false)}{aluno&&campo('telefone','Telefone','tel',false)}</div><div className="form-actions"><button type="submit" className="primary-button" disabled={enviando}>{enviando?'Salvando...':'Cadastrar'}</button></div></form>}
+    {!sucesso && <form className="cadastro-form" onSubmit={enviar}>
+      <fieldset>
+        <legend>Dados {aluno ? 'do aluno' : 'do professor'}</legend>
+        <div className="cadastro-campos">
+          {campo('nome_completo', 'Nome completo')}
+          {campo(aluno ? 'matricula' : 'matricula_funcional', aluno ? 'Matrícula' : 'Matrícula funcional')}
+          {campo('cpf', 'CPF')}
+          {aluno ? campo('data_nascimento', 'Data de nascimento', 'date') : campo('titulacao', 'Titulação (opcional)', 'text', false)}
+          {aluno && campo('telefone', 'Telefone (opcional)', 'tel', false)}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Acesso ao sistema</legend>
+        <div className="cadastro-campos">
+          {campo('email', 'E-mail', 'email')}
+          {campo('senha', 'Senha', 'password')}
+        </div>
+      </fieldset>
+      <div className="cadastro-acoes">
+        <button type="button" className="secondary-button" disabled={enviando} onClick={() => navigate(aluno ? '/alunos' : '/professores')}>Voltar</button>
+        <button type="submit" className="primary-button" disabled={enviando}>{enviando ? 'Salvando...' : 'Cadastrar'}</button>
+      </div>
+    </form>}
   </div>;
 }

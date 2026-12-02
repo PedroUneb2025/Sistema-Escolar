@@ -180,27 +180,18 @@ export function ComprovanteMatricula() {
 
       {/* DOCUMENTO OFICIAL A4 (Fiel ao modelo SAGRES da UNEB) */}
       <div className="sagres-documento-scroll-wrapper">
-        <article className="sagres-folha-a4" aria-label="Comprovante de Matrícula Oficial UNEB">
+        <article className="sagres-folha-a4" aria-label="Comprovante de Matrícula Hive64">
         {/* Topo Institucional */}
         <header className="sagres-cabecalho">
-          <div className="sagres-cabecalho-logo">
-            <div className="sagres-marca-uneb">
-              <span className="sagres-marca-letra">U</span>
-              <strong>UNEB</strong>
-              <small>UNIVERSIDADE DO ESTADO DA BAHIA</small>
-            </div>
-          </div>
+          <img className="comprovante-marca" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="Símbolo Hive64" />
           <div className="sagres-cabecalho-titulos">
-            <h2>UNIVERSIDADE DO ESTADO DA BAHIA</h2>
-            <h3>SAGRES ACADÊMICO</h3>
+            <h2>Hive64</h2>
+            <p>Gestão Acadêmica</p>
             <h1>COMPROVANTE DE MATRÍCULA</h1>
           </div>
           <div className="sagres-cabecalho-emissao">
             <p>
               <strong>Emissão:</strong> {dataEmissaoFormatada}
-            </p>
-            <p>
-              <strong>Página:</strong> 1 de 1
             </p>
           </div>
         </header>
@@ -220,7 +211,7 @@ export function ComprovanteMatricula() {
                 </td>
                 <td>
                   <span className="campo-label">Período Letivo</span>
-                  <span className="campo-valor">{semestreSelecionado.replace('.', '')}</span>
+                  <span className="campo-valor">{semestreSelecionado}</span>
                 </td>
               </tr>
             </tbody>

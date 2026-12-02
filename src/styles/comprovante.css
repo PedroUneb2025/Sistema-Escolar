@@ -472,3 +472,19 @@
     print-color-adjust: exact;
   }
 }
+
+.comprovante-marca { width: 3.25rem; height: 3.25rem; object-fit: contain; }
+.sagres-cabecalho-titulos p { margin: .15rem 0 .5rem; }
+.sagres-folha-a4 th { color: #161616; }
+@media screen and (max-width: 700px) {
+  .sagres-folha-a4 { min-width: 0; padding: 1rem; }
+  .sagres-cabecalho { flex-wrap: wrap; align-items: center; gap: .6rem; }
+  .sagres-cabecalho-emissao { width: 100%; text-align: left; }
+  .sagres-secao-grade { overflow-x: auto; }
+  .sagres-tabela-grade-horaria { min-width: 32rem; }
+  .sagres-folha-a4 td { overflow-wrap: anywhere; }
+}
+@media print {
+  .app-shell { display: block !important; }
+  .sagres-folha-a4 tr, .sagres-secao-assinaturas { break-inside: avoid; }
+}
