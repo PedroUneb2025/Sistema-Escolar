@@ -1,3 +1,4 @@
+# Destino: backend/app/api/routes/auth.py (substitui o arquivo atual)
 import logging
 import math
 
@@ -7,11 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.core.limitador_login import limitador_login
-from app.core.security import create_access_token, verify_password
+from app.core.security import emitir_token, hash_password, verify_password
 from app.db.session import get_db
 from app.models.usuario import StatusUsuario, Usuario
-from app.schemas.auth import Token, UsuarioRead
+from app.schemas.auth import AlterarSenhaIn, Token, UsuarioRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -74,10 +76,45 @@ def login(
         raise credenciais_invalidas
 
     limitador_login.registrar_sucesso(chave)
-    token = create_access_token(usuario.id_usuario, usuario.nomes_perfis)
-    return Token(access_token=token)
+    token, expira_em = emitir_token(usuario.id_usuario, usuario.nomes_perfis)
+    # S5-02: o front usa expira_em para avisar 1 minuto antes do fim e sair no fim.
+    return Token(
+        access_token=token,
+        expira_em=expira_em,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
 
 
 @router.get("/me", response_model=UsuarioRead)
 def me(usuario_atual: Usuario = Depends(get_current_user)):
     return UsuarioRead.from_orm_usuario(usuario_atual)
+
+
+@router.post("/alterar-senha", status_code=status.HTTP_204_NO_CONTENT)
+def alterar_senha(
+    request: Request,
+    dados: AlterarSenhaIn,
+    usuario_atual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """S5-01: qualquer perfil troca a própria senha. Exige a senha atual."""
+    # Contador próprio (prefixo no e-mail): errar a senha atual aqui não bloqueia o login,
+    # e errar a senha no login não bloqueia esta troca.
+    chave = limitador_login.chave(f"alterar-senha:{usuario_atual.email}", _ip_do_cliente(request))
+    espera = limitador_login.segundos_restantes(chave)
+    if espera:
+        raise _muitas_tentativas(espera)
+
+    if not verify_password(dados.senha_atual, usuario_atual.senha_hash):
+        espera = limitador_login.registrar_falha(chave)
+        if espera:
+            raise _muitas_tentativas(espera)
+        # 400, e não 401/403: o front trata 401 e 403 como sessão inválida e sairia da tela.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Senha atual incorreta")
+
+    if dados.nova_senha == dados.senha_atual:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "A nova senha deve ser diferente da atual")
+
+    usuario_atual.senha_hash = hash_password(dados.nova_senha)
+    db.commit()
+    limitador_login.registrar_sucesso(chave)
