@@ -81,7 +81,10 @@ class MatriculaTurma(Base):
     id_matricula_turma: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_aluno: Mapped[int] = mapped_column(ForeignKey("aluno.id_aluno"), nullable=False)
     id_turma: Mapped[int] = mapped_column(ForeignKey("turma.id_turma"), nullable=False)
-    nota_final: Mapped[float | None] = mapped_column(Numeric(4, 2))
+    nota_1: Mapped[float | None] = mapped_column(Numeric(4, 2))
+    nota_2: Mapped[float | None] = mapped_column(Numeric(4, 2))
+    nota_3: Mapped[float | None] = mapped_column(Numeric(4, 2))
+    nota_final: Mapped[float | None] = mapped_column(Numeric(4, 2))  # guarda a média
     frequencia: Mapped[float | None] = mapped_column(Numeric(5, 2))
     situacao: Mapped[SituacaoMatricula] = mapped_column(
         SAEnum(SituacaoMatricula, native_enum=True, values_callable=lambda e: [m.value for m in e]),

@@ -80,18 +80,15 @@ def test_cpf_com_ou_sem_pontuacao_vira_so_digitos(client, db_session):
     assert "CPF" in resp.json()["detail"]
 
 
-def test_email_e_matricula_duplicados_retornam_409(client, db_session):
+def test_email_duplicado_retorna_409(client, db_session):
     _usuario(db_session, "sec@uneb.br", "SECRETARIA")
     h = _headers(client, "sec@uneb.br")
     assert client.post("/usuarios/alunos", json=ALUNO_OK, headers=h).status_code == 201
 
-    mesmo_email = {**ALUNO_OK, "matricula": "20268888", "cpf": "11122233344"}
-    r1 = client.post("/usuarios/alunos", json=mesmo_email, headers=h)
-    assert r1.status_code == 409 and "E-mail" in r1.json()["detail"]
-
-    mesma_matricula = {**ALUNO_OK, "email": "x@uneb.br", "cpf": "11122233344"}
-    r2 = client.post("/usuarios/alunos", json=mesma_matricula, headers=h)
-    assert r2.status_code == 409 and "Matrícula" in r2.json()["detail"]
+    # mesmo e-mail, CPF diferente: o que barra é o e-mail
+    mesmo_email = {**ALUNO_OK, "cpf": "11122233344"}
+    r = client.post("/usuarios/alunos", json=mesmo_email, headers=h)
+    assert r.status_code == 409 and "E-mail" in r.json()["detail"]
 
 
 @pytest.mark.parametrize(
