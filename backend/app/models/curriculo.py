@@ -1,16 +1,33 @@
 from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+TURNOS = ("matutino", "vespertino", "noturno", "integral")
+
+
+class Departamento(Base):
+    __tablename__ = "departamento"
+
+    id_departamento: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    sigla: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
 
 
 class Curso(Base):
     __tablename__ = "curso"
 
     id_curso: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    # Departamento dono do curso: de lá vêm os professores sugeridos na oferta.
+    id_departamento: Mapped[int | None] = mapped_column(ForeignKey("departamento.id_departamento"))
     codigo: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     nome: Mapped[str] = mapped_column(String(120), nullable=False)
     grau: Mapped[str] = mapped_column(String(50), nullable=False)
+    turno: Mapped[str | None] = mapped_column(
+        SAEnum(*TURNOS, name="turno_curso", native_enum=True)
+    )
+    duracao_semestres: Mapped[int | None] = mapped_column(Integer)
 
 
 class Disciplina(Base):
@@ -19,6 +36,8 @@ class Disciplina(Base):
     id_disciplina: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     codigo: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     nome: Mapped[str] = mapped_column(String(120), nullable=False)
+    # Base da fórmula de frequência (chamada). Sem ela a frequência não é calculada.
+    carga_horaria: Mapped[int | None] = mapped_column(Integer)
     ementa: Mapped[str | None] = mapped_column(Text)
 
 

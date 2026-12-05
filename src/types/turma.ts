@@ -6,7 +6,15 @@ export type DiaSemana =
   | 'Sexta-feira'
   | 'Sábado';
 
-export type StatusTurma = 'aberta' | 'fechada' | 'cancelada';
+// Ciclo de vida da matéria: planejada -> aberta (aceita matrícula) -> em andamento -> encerrada.
+// 'cancelada' vale a partir de qualquer uma. 'fechada' é o nome antigo (a API devolve 'em andamento').
+export type StatusTurma =
+  | 'planejada'
+  | 'aberta'
+  | 'em andamento'
+  | 'encerrada'
+  | 'cancelada'
+  | 'fechada';
 
 export interface Turma {
   id: string;

@@ -19,7 +19,7 @@ const turmaSchema = z.object({
   diaSemana: z.enum(['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado']),
   horarioInicio: hora, horarioFim: hora, sala: z.string(),
   vagas: z.number().int().nonnegative(), vagasOcupadas: z.number().int().nonnegative(),
-  status: z.enum(['aberta', 'fechada', 'cancelada']),
+  status: z.enum(['planejada', 'aberta', 'em andamento', 'encerrada', 'cancelada', 'fechada']),
 }).refine((t) => t.horarioFim > t.horarioInicio);
 const matriculaSchema = z.object({
   id_matricula_turma: id, id_turma: id,
