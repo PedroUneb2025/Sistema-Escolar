@@ -1,4 +1,3 @@
-# Destino: backend/app/schemas/auth.py (substitui o arquivo atual; salve com o nome auth.py)
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -37,3 +36,16 @@ class UsuarioRead(BaseModel):
             status=usuario.status,
             perfis=usuario.nomes_perfis,
         )
+
+
+class EsqueciSenhaRequest(BaseModel):
+    email: EmailStr
+
+
+class RedefinirSenhaRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    nova_senha: str = Field(min_length=8, max_length=128)
+
+
+class MensagemResponse(BaseModel):
+    mensagem: str
