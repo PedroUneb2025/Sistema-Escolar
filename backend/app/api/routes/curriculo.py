@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.models.curriculo import Curso, Disciplina, MatrizCurricular, MatrizDisciplina
 from app.models.pessoas import Professor
 from app.models.professor_disciplina import ProfessorDisciplina
+from app.services.numeracao import gerar_codigo_disciplina
 from app.schemas.curriculo import (
     CursoCreate,
     CursoRead,
@@ -112,13 +113,15 @@ def obter_disciplina(id_disciplina: int, db: Session = Depends(get_db)):
     dependencies=[pode_escrever],
 )
 def criar_disciplina(dados: DisciplinaCreate, db: Session = Depends(get_db)):
-    disciplina = Disciplina(**dados.model_dump())
+    # S5-05: o código é gerado na mesma transação do cadastro. A trava do contador dura
+    # até o commit; se algo falhar, o rollback devolve o número também.
+    disciplina = Disciplina(codigo=gerar_codigo_disciplina(db), **dados.model_dump())
     db.add(disciplina)
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Já existe uma disciplina com esse código")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Não foi possível gerar o código da disciplina. Tente de novo")
     db.refresh(disciplina)
     return disciplina
 
@@ -128,14 +131,9 @@ def atualizar_disciplina(id_disciplina: int, dados: DisciplinaUpdate, db: Sessio
     disciplina = _buscar_ou_404(db, Disciplina, id_disciplina, "id_disciplina", "Disciplina")
     for campo, valor in dados.model_dump(exclude_unset=True).items():
         setattr(disciplina, campo, valor)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Já existe uma disciplina com esse código")
+    db.commit()
     db.refresh(disciplina)
     return disciplina
-
 
 @router.delete("/disciplinas/{id_disciplina}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[pode_escrever])
 def excluir_disciplina(id_disciplina: int, db: Session = Depends(get_db)):
