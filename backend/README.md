@@ -130,8 +130,10 @@ Leitura de currículo e pré-requisitos: qualquer usuário autenticado.
 | `GET /relatorios/turmas/{id}/alunos` | SECRETARIA, ADMIN, PROFESSOR (da turma) | alunos da turma, com nota e frequência |
 | `POST /usuarios/alunos`, `POST /usuarios/professores` | SECRETARIA, ADMIN | cadastro (conta + registro, na mesma transação) |
 | `POST /usuarios/funcionarios` | ADMIN | secretaria, coordenação, financeiro ou admin |
+| `GET /professores` | SECRETARIA, COORDENACAO, ADMIN | lista com e-mail, titulação e status; `?busca=` (nome ou matrícula funcional), `?status=`, `?limite=` (máx. 500) e `?offset=`; sem CPF |
+| `GET/PUT/PATCH /professores/{id}` | SECRETARIA, ADMIN | detalhe (com CPF), edição completa e edição parcial; CPF, matrícula funcional ou e-mail repetidos → `409` |
+| `PATCH /professores/{id}/status` | SECRETARIA, ADMIN | `{"status": "ativo" \| "inativo"}`; inativo não faz login e não é alocado a turma nova |
 | `GET/POST /salas`, `GET/PUT/DELETE /salas/{id}` | leitura: logado · escrita: SECRETARIA, COORDENACAO, ADMIN | salas |
-| `GET /professores` | SECRETARIA, COORDENACAO, ADMIN | lista de professores (para os campos de seleção) |
 | `GET/POST /turmas`, `GET/PUT/DELETE /turmas/{id}` | leitura: logado · escrita: SECRETARIA, COORDENACAO, ADMIN | matérias ofertadas (turmas), com conflito de professor e sala em todos os encontros. **O aluno só enxerga as abertas** (`?paraMatricula=true` faz o mesmo para a secretaria) |
 | `PATCH /turmas/{id}/status` | SECRETARIA, COORDENACAO, ADMIN | abre, inicia ou cancela a matéria (ver "Status da matéria") |
 | `POST /turmas/{id}/encontros`, `DELETE /turmas/{id}/encontros/{id_encontro}` | SECRETARIA, COORDENACAO, ADMIN | acrescenta ou remove encontros semanais (dia, início, fim, sala) |

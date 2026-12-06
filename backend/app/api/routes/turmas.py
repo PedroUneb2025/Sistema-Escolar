@@ -20,7 +20,7 @@ from app.models.turma import (
     Turma,
     TurmaHorario,
 )
-from app.models.usuario import Usuario
+from app.models.usuario import StatusUsuario, Usuario
 from app.schemas.turma import (
     EncontroRead,
     EncontroWrite,
@@ -384,6 +384,11 @@ def _planejar(db: Session, dados: TurmaWrite, atual: Turma | None) -> _Plano:
     professor = db.get(Professor, dados.idProfessor)
     if professor is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Professor não encontrado")
+    # Professor inativo não é alocado a turma. Na edição, manter o professor que a
+    # turma já tem continua permitido (senão nem dava para ajustar vagas ou horário).
+    id_professor_atual = atual.id_professor if atual is not None else None
+    if professor.usuario.status != StatusUsuario.ativo and dados.idProfessor != id_professor_atual:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Professor inativo não pode ser alocado a uma turma")
 
     # ----- oferta e semestre -----
     if dados.idOferta is not None:

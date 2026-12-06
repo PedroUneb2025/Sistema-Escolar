@@ -13,7 +13,7 @@ from app.api.routes.ofertas import router as ofertas_router
 from app.api.routes.periodos import router as periodos_router
 from app.api.routes.prerequisitos import router as prerequisitos_router
 from app.api.routes.relatorios import router as relatorios_router
-from app.api.routes.salas import professores_router
+from app.api.routes.professores import router as professores_router
 from app.api.routes.salas import router as salas_router
 from app.api.routes.turmas import router as turmas_router
 from app.api.routes.usuarios import router as usuarios_router
