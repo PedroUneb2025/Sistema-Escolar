@@ -8,6 +8,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.curriculo import router as curriculo_router
 from app.api.routes.matriculas import router as matriculas_router
 from app.api.routes.notas import router as notas_router
+from app.api.routes.periodos import router as periodos_router
 from app.api.routes.prerequisitos import router as prerequisitos_router
 from app.api.routes.relatorios import router as relatorios_router
 from app.api.routes.salas import professores_router
@@ -30,6 +31,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(curriculo_router)
+app.include_router(periodos_router)
 app.include_router(prerequisitos_router)
 app.include_router(matriculas_router)
 app.include_router(academico_router)
