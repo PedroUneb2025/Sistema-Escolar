@@ -14,6 +14,7 @@ from app.api.routes.periodos import router as periodos_router
 from app.api.routes.prerequisitos import router as prerequisitos_router
 from app.api.routes.relatorios import router as relatorios_router
 from app.api.routes.professores import router as professores_router
+from app.api.routes.professores_me import router as professores_me_router
 from app.api.routes.salas import router as salas_router
 from app.api.routes.turmas import router as turmas_router
 from app.api.routes.usuarios import router as usuarios_router
@@ -40,6 +41,7 @@ app.include_router(academico_router)
 app.include_router(relatorios_router)
 app.include_router(usuarios_router)
 app.include_router(salas_router)
+app.include_router(professores_me_router)  # antes de /professores/{id}
 app.include_router(professores_router)
 app.include_router(turmas_router)
 app.include_router(ofertas_router)
