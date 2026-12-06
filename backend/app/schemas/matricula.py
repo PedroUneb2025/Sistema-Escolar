@@ -50,6 +50,7 @@ class MatriculaDetalhe(BaseModel):
     hora_fim: time | None = None
     nota_1: float | None = None
     nota_2: float | None = None
+    nota_3: float | None = None
     nota_final: float | None
     frequencia: float | None
     situacao: SituacaoMatricula

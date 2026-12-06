@@ -32,7 +32,7 @@ from app.services.turma_regras import RegraTurmaError
 router = APIRouter(prefix="/turmas", tags=["notas"])
 
 PERFIS_GESTORES = {"SECRETARIA", "ADMIN"}
-CAMPOS_DE_NOTA = {"nota_1", "nota_2", "nota_final", "frequencia"}
+CAMPOS_DE_NOTA = {"nota_1", "nota_2", "nota_3", "nota_final", "frequencia"}
 
 
 def _http(erro: RegraTurmaError) -> HTTPException:
@@ -70,6 +70,7 @@ def _notas_read(matricula: MatriculaTurma) -> MatriculaNotasRead:
         situacao=matricula.situacao.value,
         nota_1=_num(matricula.nota_1),
         nota_2=_num(matricula.nota_2),
+        nota_3=_num(matricula.nota_3),
         nota_final=nota_final,
         frequencia=frequencia,
         # Só enquanto o aluno está cursando; depois vale a situação gravada.
@@ -108,9 +109,9 @@ def lancar_nota_e_frequencia(
     if not enviados:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
-            "Informe nota_1, nota_2 e/ou frequencia.",
+            "Informe nota_1, nota_2, nota_3 e/ou frequencia.",
         )
-    if enviados & {"nota_1", "nota_2"} and "nota_final" in enviados:
+    if enviados & {"nota_1", "nota_2", "nota_3"} and "nota_final" in enviados:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "Informe nota_1/nota_2 (a nota final é a média) ou nota_final, não os dois.",
@@ -120,7 +121,7 @@ def lancar_nota_e_frequencia(
     if matricula is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Matrícula não encontrada nesta turma.")
     try:
-        validar_notas(dados.nota_1, dados.nota_2)
+        validar_notas(dados.nota_1, dados.nota_2, dados.nota_3)
         validar_nota_frequencia(dados.nota_final, dados.frequencia)
         validar_matricula_editavel(matricula.id_turma, id_turma, matricula.situacao.value)
         validar_turma_editavel(status_turma.value)
@@ -131,8 +132,10 @@ def lancar_nota_e_frequencia(
         matricula.nota_1 = dados.nota_1
     if "nota_2" in enviados:
         matricula.nota_2 = dados.nota_2
-    if enviados & {"nota_1", "nota_2"}:
-        matricula.nota_final = calcular_media(_num(matricula.nota_1), _num(matricula.nota_2))
+    if "nota_3" in enviados:
+        matricula.nota_3 = dados.nota_3
+    if enviados & {"nota_1", "nota_2", "nota_3"}:
+        matricula.nota_final = calcular_media(_num(matricula.nota_1), _num(matricula.nota_2), _num(matricula.nota_3))
     if "nota_final" in enviados:
         matricula.nota_final = dados.nota_final
     if "frequencia" in enviados:

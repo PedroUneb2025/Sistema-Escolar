@@ -25,6 +25,7 @@ class ItemConsultaAcademica(BaseModel):
     sala: str  # salas dos encontros (separadas por vírgula quando há mais de uma)
     nota1: float | None = None
     nota2: float | None = None
+    nota3: float | None = None
     notaFinal: float | None = None
     frequencia: float | None = None
     situacao: SituacaoMatricula
