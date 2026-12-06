@@ -44,6 +44,7 @@ def minhas_turmas(
                 sala=", ".join(salas),
                 nota1=m.nota_1,
                 nota2=m.nota_2,
+                nota3=m.nota_3,
                 notaFinal=m.nota_final,
                 frequencia=m.frequencia,
                 situacao=m.situacao,

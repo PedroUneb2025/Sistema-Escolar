@@ -141,7 +141,7 @@ Leitura de currículo e pré-requisitos: qualquer usuário autenticado.
 | `GET/POST /periodos`, `GET/POST /ofertas`, `GET /ofertas/{id}` | leitura: logado · escrita: SECRETARIA, COORDENACAO, ADMIN | período letivo e oferta do curso no período |
 | `GET /ofertas/{id}/grade` | logado | grade semanal da oferta, com choques, buracos e alertas |
 | `GET /ofertas/{id}/professores` | logado | professores do departamento do curso; `?incluirOutros=true` traz os de outros |
-| `PATCH /turmas/{id}/matriculas/{id_matricula}` | PROFESSOR (da turma), SECRETARIA, ADMIN | lança `nota_1`, `nota_2` (a nota final vira a média) e `frequencia`; o `nota_final` direto ainda vale |
+| `PATCH /turmas/{id}/matriculas/{id_matricula}` | PROFESSOR (da turma), SECRETARIA, ADMIN | lança `nota_1`, `nota_2`, `nota_3` (a nota final vira a média) e `frequencia`; o `nota_final` direto ainda vale |
 | `GET /turmas/{id}/resumo` | PROFESSOR (da turma), SECRETARIA, ADMIN | média das notas, frequência média, contagem por situação e situação prevista |
 | `GET/PUT /turmas/{id}/chamadas/{aaaa-mm-dd}` | PROFESSOR (da turma), SECRETARIA, ADMIN | chamada do dia (faltas, justificativa, conteúdo) e recálculo da frequência |
 | `POST /turmas/{id}/encerrar` | PROFESSOR (da turma), SECRETARIA, ADMIN | encerra a turma, grava a situação de cada aluno e registra no log de auditoria |
@@ -226,7 +226,7 @@ Antes de salvar:
 
 ## Notas, chamada e encerramento
 
-- `nota_1` e `nota_2` de 0 a 10; `nota_final` = média das notas lançadas (meio arredonda para cima, 7,125 → 7,13).
+- `nota_1`, `nota_2` e `nota_3` de 0 a 10; `nota_final` = média das notas lançadas (meio arredonda para cima, 7,125 → 7,13).
 - **Situação prevista**: `aprovado` com média ≥ 7,0 **e** frequência ≥ 75%; senão `reprovado_falta` ou
   `reprovado_nota` (se os dois falham, vale a falta). Aparece no resumo e no painel do aluno.
 - **Chamada**: frequência = 100 × (1 − faltas ÷ carga horária da disciplina). Repetir a data edita, não duplica;
@@ -249,7 +249,6 @@ Antes de salvar:
 ## Pendências
 
 - Consulta individual, edição e inativação de aluno e de professor (hoje só existem cadastro e listagem).
-- `nota_3` existe no schema do DBA, mas a regra (média de `nota_1` e `nota_2`) não a usa.
 - Regra de aprovação (7,0 e 75%) é a do Jira; confirmar com a coordenação se ela vale para todos os cursos.
 - Telas do front: grade semanal visual (consome `GET /ofertas/{id}/grade`), tela de chamada (usa `aviso` quando a
   disciplina não tem carga horária) e o botão de encerrar a turma ainda não existem.

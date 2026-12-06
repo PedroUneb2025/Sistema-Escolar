@@ -103,6 +103,7 @@ class NotaFrequenciaUpdate(BaseModel):
 
     nota_1: float | None = None
     nota_2: float | None = None
+    nota_3: float | None = None
     nota_final: float | None = None
     frequencia: float | None = None
 
@@ -114,6 +115,7 @@ class MatriculaNotasRead(BaseModel):
     situacao: str
     nota_1: float | None = None
     nota_2: float | None = None
+    nota_3: float | None = None
     nota_final: float | None
     frequencia: float | None
     # O que a regra de aprovação indica hoje; quem grava é o encerramento da turma.

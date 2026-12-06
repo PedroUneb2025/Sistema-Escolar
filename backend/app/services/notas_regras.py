@@ -23,15 +23,17 @@ def arredondar(valor: float, casas: int = 2) -> float:
     return float(Decimal(str(valor)).quantize(quantum, rounding=ROUND_HALF_UP))
 
 
-def validar_notas(nota_1: Optional[float], nota_2: Optional[float]) -> None:
-    for nome, nota in (("nota_1", nota_1), ("nota_2", nota_2)):
+def validar_notas(nota_1: Optional[float], nota_2: Optional[float],
+                  nota_3: Optional[float] = None) -> None:
+    for nome, nota in (("nota_1", nota_1), ("nota_2", nota_2), ("nota_3", nota_3)):
         if nota is not None and not (0 <= nota <= 10):
             raise RegraTurmaError(f"A {nome} deve estar entre 0 e 10.", 422)
 
 
-def calcular_media(nota_1: Optional[float], nota_2: Optional[float]) -> Optional[float]:
+def calcular_media(nota_1: Optional[float], nota_2: Optional[float],
+                   nota_3: Optional[float] = None) -> Optional[float]:
     """Média das notas LANÇADAS (uma só nota já vale como média); None se nenhuma."""
-    lancadas = [n for n in (nota_1, nota_2) if n is not None]
+    lancadas = [n for n in (nota_1, nota_2, nota_3) if n is not None]
     if not lancadas:
         return None
     return arredondar(sum(lancadas) / len(lancadas))
