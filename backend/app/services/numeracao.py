@@ -1,4 +1,4 @@
-﻿"""Numeração automática (S5-04; a S5-05 reaproveita o mesmo contador).
+﻿"""Numeração automática (S5-04 e S5-05).
 
 Cada tipo de número tem uma linha na tabela `sequencia` (tipo, ano, ultimo). Para gerar o
 próximo, a linha é travada (SELECT ... FOR UPDATE) e incrementada na MESMA transação do
@@ -8,8 +8,10 @@ diferentes. Se o cadastro falhar e der rollback, o número volta junto: não sob
 Formatos:
     aluno      -> ano + 5 dígitos     202600001   (contador por ano)
     professor  -> P + 5 dígitos       P00001      (contador único, ano 0)
+    disciplina -> DISC + 4 dígitos    DISC0001    (contador único, ano 0)
 
-Passou de 99999, o número simplesmente ganha um dígito a mais (2026100000).
+Passou do limite de dígitos, o número simplesmente ganha um dígito a mais
+(2026100000, P100000, DISC10000).
 """
 from datetime import date
 
@@ -18,13 +20,15 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
+from app.models.curriculo import Disciplina
 from app.models.pessoas import Aluno, Professor
 from app.models.sequencia import Sequencia
 
 TIPO_ALUNO = "aluno"
 TIPO_PROFESSOR = "professor"
+TIPO_DISCIPLINA = "disciplina"
 
-# Quantas matrículas já usadas (digitadas à mão antes desta sprint) podem ser puladas.
+# Quantas matrículas/códigos já usados (digitados à mão antes desta sprint) podem ser pulados.
 _MAX_TENTATIVAS = 10_000
 
 
@@ -74,3 +78,13 @@ def gerar_matricula_funcional(db: Session) -> str:
         if db.scalar(select(Professor.id_professor).where(Professor.matricula_funcional == candidata)) is None:
             return candidata
     raise RuntimeError("Não foi possível gerar uma matrícula funcional livre")
+
+
+def gerar_codigo_disciplina(db: Session) -> str:
+    """S5-05: DISC + 4 dígitos (DISC0001). Contador único, sem ano, como o do professor."""
+    for _ in range(_MAX_TENTATIVAS):
+        candidato = f"DISC{proximo_numero(db, TIPO_DISCIPLINA, 0):04d}"
+        # Códigos digitados à mão antes desta sprint nunca são alterados nem repetidos.
+        if db.scalar(select(Disciplina.id_disciplina).where(Disciplina.codigo == candidato)) is None:
+            return candidato
+    raise RuntimeError("Não foi possível gerar um código de disciplina livre")
