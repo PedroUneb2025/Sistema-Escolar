@@ -3,13 +3,27 @@
 Funções puras: fáceis de testar e de reaproveitar na rota (turmas.py).
 """
 from dataclasses import dataclass
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Sequence
 
 DIAS_SEMANA = (
     "Segunda-feira", "Terça-feira", "Quarta-feira",
     "Quinta-feira", "Sexta-feira", "Sábado",
 )
-STATUS_TURMA = ("aberta", "fechada", "cancelada")
+# Ciclo de vida da matéria ofertada (turma). Valores iguais aos do ENUM do banco
+# (db_schema_dba.sql); "em andamento" tem espaço de propósito.
+STATUS_TURMA = ("planejada", "aberta", "em andamento", "encerrada", "cancelada")
+# O front antigo ainda manda "fechada" (matrícula fechada, aulas rolando).
+STATUS_LEGADO = {"fechada": "em andamento"}
+NATUREZAS = ("obrigatoria", "optativa")
+
+# Quem pode ir para onde. "cancelada" vale a partir de qualquer status e é final.
+TRANSICOES = {
+    "planejada": ("aberta", "cancelada"),
+    "aberta": ("em andamento", "cancelada"),
+    "em andamento": ("encerrada", "cancelada"),
+    "encerrada": ("cancelada",),
+    "cancelada": (),
+}
 
 # O banco guarda o dia como SEG..SAB (enum DiaSemana); o front usa por extenso.
 DIA_EXTENSO_PARA_CODIGO = {
@@ -42,6 +56,16 @@ class Agenda:
     professor: str = ""  # nome do professor, só para a mensagem
     status: str = "aberta"
     id_turma: Optional[int] = None
+    disciplina: str = ""  # nome da matéria, só para a mensagem
+
+
+@dataclass(frozen=True)
+class Encontro:
+    """Um encontro semanal da turma (dia, horário e sala)."""
+    dia_semana: str
+    inicio: str          # "HH:MM"
+    fim: str             # "HH:MM"
+    id_sala: Optional[int] = None
 
 
 def hora_para_minutos(valor: str) -> int:
@@ -61,11 +85,55 @@ def validar_horario(inicio: str, fim: str) -> None:
             "O horário final deve ser maior que o horário inicial.", 422)
 
 
+def normalizar_status(status: str) -> str:
+    """Aceita o nome legado ("fechada") e devolve um status válido; senão 422."""
+    status = STATUS_LEGADO.get(status, status)
+    if status not in STATUS_TURMA:
+        raise RegraTurmaError(f"Status inválido: {status}.", 422)
+    return status
+
+
 def validar_dia_e_status(dia: str, status: str) -> None:
     if dia not in DIAS_SEMANA:
         raise RegraTurmaError(f"Dia da semana inválido: {dia}.", 422)
-    if status not in STATUS_TURMA:
-        raise RegraTurmaError(f"Status inválido: {status}.", 422)
+    normalizar_status(status)
+
+
+def validar_natureza(natureza: Optional[str]) -> None:
+    if natureza is not None and natureza not in NATUREZAS:
+        raise RegraTurmaError(
+            f"Natureza inválida: {natureza}. Use obrigatoria ou optativa.", 422)
+
+
+def validar_transicao(atual: str, novo: str) -> None:
+    """409 se o status não pode mudar de `atual` para `novo`."""
+    atual, novo = normalizar_status(atual), normalizar_status(novo)
+    if atual == novo:
+        raise RegraTurmaError(f"A matéria já está com o status {atual}.", 409)
+    if novo not in TRANSICOES[atual]:
+        permitidos = ", ".join(TRANSICOES[atual]) or "nenhum (status final)"
+        raise RegraTurmaError(
+            f"Transição inválida: de {atual} para {novo}. "
+            f"A partir de {atual} só é possível ir para: {permitidos}.", 409)
+
+
+def validar_abertura(id_professor: Optional[int], encontros: Sequence[Encontro]) -> None:
+    """Só abre para matrícula com professor, horário e sala definidos (409)."""
+    faltando = []
+    if not id_professor:
+        faltando.append("professor")
+    if not encontros:
+        faltando.append("horário")
+        faltando.append("sala")
+    else:
+        if any(not e.dia_semana or not e.inicio or not e.fim for e in encontros):
+            faltando.append("horário")
+        if any(not e.id_sala for e in encontros):
+            faltando.append("sala")
+    if faltando:
+        raise RegraTurmaError(
+            "Não é possível abrir a matéria para matrícula: falta definir "
+            + ", ".join(dict.fromkeys(faltando)) + ".", 409)
 
 
 def sobrepoe(ini_a: str, fim_a: str, ini_b: str, fim_b: str) -> bool:
@@ -76,6 +144,13 @@ def sobrepoe(ini_a: str, fim_a: str, ini_b: str, fim_b: str) -> bool:
 
 def _descricao(o: Agenda) -> str:
     return f"{o.dia_semana}, {o.inicio} às {o.fim}"
+
+
+def _referencia(o: Agenda) -> str:
+    """"turma X" ou, quando se sabe o nome, "matéria Y (turma X)"."""
+    if o.disciplina:
+        return f"matéria {o.disciplina} (turma {o.codigo})"
+    return f"turma {o.codigo}"
 
 
 def achar_conflito(nova: Agenda, existentes: Iterable[Agenda]) -> Optional[str]:
@@ -95,12 +170,44 @@ def achar_conflito(nova: Agenda, existentes: Iterable[Agenda]) -> Optional[str]:
             continue
         if o.id_sala == nova.id_sala:
             return (f"Conflito de horário: a sala {o.sala or nova.sala} já está "
-                    f"ocupada pela turma {o.codigo} ({_descricao(o)}).")
+                    f"ocupada pela {_referencia(o)} ({_descricao(o)}).")
         if o.id_professor == nova.id_professor:
             return (f"Conflito de horário: o professor "
-                    f"{o.professor or nova.professor} já ministra a turma "
-                    f"{o.codigo} ({_descricao(o)}).")
+                    f"{o.professor or nova.professor} já ministra a "
+                    f"{_referencia(o)} ({_descricao(o)}).")
     return None
+
+
+def achar_conflito_encontros(novos: Sequence[Agenda],
+                             existentes: Iterable[Agenda]) -> Optional[str]:
+    """Confere TODOS os encontros de uma turma contra as turmas já cadastradas.
+
+    Vale para qualquer curso ou departamento: `existentes` deve trazer todas as
+    turmas do período letivo. Antes, confere se os encontros da própria turma se
+    pisam (mesmo professor, então qualquer sobreposição no mesmo dia é conflito).
+    """
+    novos = list(novos)
+    for i, a in enumerate(novos):
+        for b in novos[i + 1:]:
+            if a.dia_semana == b.dia_semana and sobrepoe(a.inicio, a.fim, b.inicio, b.fim):
+                return (f"Os encontros da turma {a.codigo} se sobrepõem: "
+                        f"{a.dia_semana}, {a.inicio} às {a.fim} e {b.inicio} às {b.fim}.")
+    existentes = list(existentes)
+    for nova in novos:
+        msg = achar_conflito(nova, existentes)
+        if msg:
+            return msg
+    return None
+
+
+def validar_conflito_encontros(novos: Sequence[Agenda],
+                               existentes: Iterable[Agenda]) -> None:
+    msg = achar_conflito_encontros(novos, existentes)
+    if msg:
+        # Sobreposição entre encontros da mesma turma é erro de dados (422);
+        # choque com outra turma é conflito de agenda (409).
+        codigo = 422 if msg.startswith("Os encontros da turma") else 409
+        raise RegraTurmaError(msg, codigo)
 
 
 def validar_conflito(nova: Agenda, existentes: Iterable[Agenda]) -> None:

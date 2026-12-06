@@ -1,0 +1,337 @@
+/* ==========================================================================
+   HIVE64 — TEMA VIBRANTE (Amarelo Colmeia + Âmbar + Grafite Alto Contraste)
+   ========================================================================== */
+
+:root {
+  /* Paleta Principal */
+  --hive-yellow: #FACC15;        /* Amarelo vibrante (destaque principal) */
+  --hive-yellow-hover: #EAB308;  /* Amarelo intenso no hover */
+  --hive-amber: #D97706;         /* Âmbar mel (apoio, bordas de foco, detalhes) */
+  --hive-dark: #18181B;          /* Grafite fosco (sidebar, cabeçalhos, textos sobre amarelo) */
+  --hive-dark-elevated: #27272A; /* Grafite secundário (hover na sidebar) */
+  
+  /* Superfícies e Textos */
+  --hive-bg: #FFFAE9;            /* Fundo geral da aplicação */
+  --hive-surface: #FFFFFF;       /* Fundo de cards e tabelas */
+  --hive-text: #18181B;          /* Texto principal */
+  --hive-text-muted: #605947;    /* Texto secundário */
+  --hive-border: #18181B;        /* Borda marcada estilo Neo-SaaS */
+  --hive-border-subtle: #DFD6BC; /* Divisórias internas de tabela */
+
+  --hive-cream: #FFF2BC;
+  --hive-gold-ink: #705100;
+  --hive-gold-deep: #57400A;
+  --blue-950: var(--hive-dark);
+  --blue-900: #342D20;
+  --blue-800: var(--hive-gold-deep);
+  --blue-700: var(--hive-gold-ink);
+  --blue-50: var(--hive-cream);
+  --yellow-500: var(--hive-yellow);
+  --yellow-300: #FFE98D;
+  --soft: var(--hive-bg);
+  --line: var(--hive-border-subtle);
+  --ink: var(--hive-text);
+  --muted: var(--hive-text-muted);
+
+  /* Semântica Acadêmica (Notas e Frequência) */
+  --hive-success: #10B981;       /* Aprovado / Presença */
+  --hive-warning: #F97316;       /* Recuperação / Alerta de faltas */
+  --hive-danger: #EF4444;        /* Reprovado / Falta */
+
+  /* Tipografia */
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+/* Reset e Base */
+body {
+  background-color: var(--hive-bg);
+  color: var(--hive-text);
+  font-family: var(--font-sans);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .brand-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   SIDEBAR / NAVEGAÇÃO LATERAL
+   -------------------------------------------------------------------------- */
+.sidebar {
+  background-image: none;
+  background-color: var(--hive-dark) !important;
+  color: #FAFAFA !important;
+  border-right: 3px solid var(--hive-yellow);
+}
+
+aside a, .sidebar a, .nav-item {
+  color: #D4D4D8;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+aside a:hover, .sidebar a:hover, .nav-item:hover {
+  background-color: var(--hive-dark-elevated);
+  color: var(--hive-yellow);
+}
+
+/* Item de menu ativo em Amarelo Vibrante com texto Grafite */
+aside a.active, .sidebar a.active, .sidebar-link.active, .sidebar-link--active, .nav-item.active, [aria-current="page"] {
+  background-color: var(--hive-yellow) !important;
+  color: var(--hive-dark) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 0 #D97706;
+}
+
+/* Regra de Contraste: Texto e ícones sobre amarelo devem ser SEMPRE grafite */
+aside a.active *, .sidebar a.active *, .sidebar-link.active *, .sidebar-link--active *, [aria-current="page"] * {
+  color: var(--hive-dark) !important;
+  stroke: var(--hive-dark) !important;
+  fill: none;
+}
+
+aside a.active svg, .sidebar a.active svg, .sidebar-link.active svg, .sidebar-link--active svg {
+  color: var(--hive-dark) !important;
+  stroke: var(--hive-dark) !important;
+}
+
+/* --------------------------------------------------------------------------
+   BOTÕES CHAMATIVOS (Alto Contraste)
+   -------------------------------------------------------------------------- */
+button[type="submit"],
+.primary-button,
+.btn-primary,
+button.primary {
+  background-color: var(--hive-yellow) !important;
+  color: var(--hive-dark) !important;
+  border: 2px solid var(--hive-dark) !important;
+  font-family: var(--font-display);
+  font-weight: 700 !important;
+  border-radius: 8px;
+  padding: 0.6rem 1.25rem;
+  cursor: pointer;
+  box-shadow: 3px 3px 0px var(--hive-dark);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+button[type="submit"]:hover,
+.primary-button:hover,
+.btn-primary:hover,
+button.primary:hover {
+  background-color: var(--hive-yellow-hover) !important;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--hive-dark);
+}
+
+button[type="submit"]:active,
+.btn-primary:active,
+button.primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--hive-dark);
+}
+
+.btn-secondary {
+  background-color: var(--hive-dark) !important;
+  color: var(--hive-yellow) !important;
+  border: 2px solid var(--hive-dark) !important;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   CARDS E PAINÉIS (Dashboard)
+   -------------------------------------------------------------------------- */
+.card, .panel, .dashboard-card {
+  background-color: var(--hive-surface);
+  border: 2px solid var(--hive-dark);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0px rgba(24, 24, 27, 0.12);
+}
+
+/* Destaque vibrante para o primeiro card de KPI */
+.dashboard-card.highlight, .kpi-primary {
+  background-color: var(--hive-yellow) !important;
+  color: var(--hive-dark) !important;
+  box-shadow: 4px 4px 0px var(--hive-dark);
+}
+
+.dashboard-card.highlight *, .kpi-primary * {
+  color: var(--hive-dark) !important;
+}
+
+.dashboard-card.highlight .section-label, .kpi-primary .section-label {
+  color: #78350F !important;
+}
+
+/* --------------------------------------------------------------------------
+   TABELAS DE NOTAS, FREQUÊNCIA E MATRÍCULAS
+   -------------------------------------------------------------------------- */
+table:where(:not(.sagres-folha-a4 *)) {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--hive-surface);
+  border: 2px solid var(--hive-dark);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+thead:where(:not(.sagres-folha-a4 *)) {
+  background-color: var(--hive-dark) !important;
+  color: #FAFAFA !important;
+  border-bottom: 3px solid var(--hive-yellow);
+}
+
+thead th:where(:not(.sagres-folha-a4 *)) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  padding: 0.85rem 1rem;
+  text-align: left;
+}
+
+tbody tr:where(:not(.sagres-folha-a4 *)) {
+  border-bottom: 1px solid var(--hive-border-subtle);
+  transition: background-color 0.12s ease;
+}
+
+tbody tr:hover:where(:not(.sagres-folha-a4 *)) {
+  background-color: #FEF9C3; /* Amarelo bem suave ao passar o mouse na linha */
+}
+
+tbody td:where(:not(.sagres-folha-a4 *)) {
+  padding: 0.75rem 1rem;
+  font-size: 0.92rem;
+}
+
+/* --------------------------------------------------------------------------
+   INPUTS E FORMULÁRIOS
+   -------------------------------------------------------------------------- */
+input, select, textarea {
+  background-color: #FFFFFF;
+  border: 2px solid #D4D4D8;
+  border-radius: 8px;
+  padding: 0.55rem 0.85rem;
+  font-family: var(--font-sans);
+  color: var(--hive-dark);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--hive-dark);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.55); /* Brilho amarelo no foco */
+}
+
+/* --------------------------------------------------------------------------
+   BADGES DE STATUS ACADÊMICO
+   -------------------------------------------------------------------------- */
+.badge-aprovado, .status-approved {
+  background-color: #D1FAE5;
+  color: #065F46;
+  border: 1.5px solid var(--hive-success);
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+.badge-recuperacao, .status-warning {
+  background-color: #FFEDD5;
+  color: #9A3412;
+  border: 1.5px solid var(--hive-warning);
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+.badge-reprovado, .status-failed {
+  background-color: #FEE2E2;
+  color: #991B1B;
+  border: 1.5px solid var(--hive-danger);
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+/* --------------------------------------------------------------------------
+   TELA DE LOGIN (Fundo Geométrico Vibrante)
+   -------------------------------------------------------------------------- */
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100svh;
+  background: #fff;
+}
+.login-page .login-hero {
+  justify-content: center;
+  padding: clamp(2rem, 6vw, 7rem);
+  background: linear-gradient(145deg, #FFE991, var(--hive-yellow) 75%);
+  color: var(--hive-dark);
+  border-bottom: 8px solid var(--hive-yellow);
+}
+.login-hero .brand { position: absolute; inset: 3rem auto auto clamp(2rem, 6vw, 7rem); }
+.login-page .login-hero::before {
+  border: clamp(2rem, 5vw, 5rem) solid #DDA800;
+  background: transparent; border-radius: 16%; transform: rotate(30deg);
+  top: auto; bottom: -13rem; right: -8rem; opacity: .9;
+}
+.login-page .login-hero::after { display: none; }
+.login-hero h1 { max-width: 9ch; }
+.login-panel { min-width: 0; background: var(--hive-bg); }
+.login-card { max-width: 28rem; }
+.login-card__heading { margin: 0 0 2rem; }
+.login-card .input-shell input { min-width: 0; }
+.login-card .section-label { color: #625120; }
+@media (max-width: 760px) {
+  .login-page { display: block; background: var(--hive-bg); }
+  .login-page .login-hero { min-height: 0; padding: 1.25rem max(1.25rem, calc((100vw - 28rem) / 2)); border-width: 4px; }
+  .login-hero .brand { position: static; }
+  .login-hero .brand img { max-height: 32px; }
+  .login-hero__content, .login-page .login-hero::before { display: none; }
+  .login-panel { padding: 2rem 1.25rem; min-height: auto; }
+  .login-card .form-label-row { flex-wrap: wrap; gap: .4rem; }
+}
+.cadastro-usuario { max-width: 56rem; margin-inline: auto; width: 100%; }
+.cadastro-form { background: white; border: 1px solid #d9d9d4; border-top: 4px solid var(--hive-yellow); border-radius: 14px; padding: clamp(1rem, 3vw, 2rem); }
+.cadastro-form fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 2rem; }
+.cadastro-form legend { font-size: 1.12rem; font-weight: 700; padding: 0; margin-bottom: 1rem; }
+.cadastro-campos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem 1.5rem; }
+.cadastro-campos label { display: grid; gap: .4rem; margin: 0; font-weight: 600; }
+.cadastro-campos input { width: 100%; min-width: 0; min-height: 44px; font-size: 1rem; }
+.cadastro-acoes { border-top: 1px solid #ddd; padding-top: 1rem; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-end; }
+.cadastro-acoes button { width: auto; padding-inline: 1.3rem; }
+@media (max-width: 640px) {
+  .cadastro-campos { grid-template-columns: minmax(0,1fr); }
+  .cadastro-acoes button { flex: 1; }
+}
+
+
+.login-hero .brand {
+  width: fit-content;
+  padding: .55rem .9rem;
+  border-radius: .8rem;
+  background: var(--hive-dark);
+}
+.login-hero__content p, .welcome-banner p { color: #493C22; }
+.app-header { background: #FFF7D8; }
+.welcome-banner {
+  color: var(--hive-dark);
+  background: linear-gradient(115deg, var(--hive-yellow), #FFE995);
+}
+.welcome-banner .section-label, .welcome-banner__badge small,
+.welcome-banner__badge svg { color: var(--hive-gold-deep); }
+.welcome-banner__badge { background: #FFF3C5; border-color: #C89B24; }
+.welcome-banner::after { background: var(--hive-amber); }
+.app-content table:not(.sagres-folha-a4 table) thead th {
+  background: var(--hive-cream);
+  color: var(--hive-dark);
+}
+.progress-track span { background: var(--hive-yellow-hover); }

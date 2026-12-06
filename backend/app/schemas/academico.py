@@ -22,11 +22,13 @@ class ItemConsultaAcademica(BaseModel):
     disciplinaNome: str
     professorNome: str
     semestre: str
-    sala: str
-    # O banco guarda só a nota final; não há nota por avaliação (nota1/nota2).
+    sala: str  # salas dos encontros (separadas por vírgula quando há mais de uma)
     nota1: float | None = None
     nota2: float | None = None
     notaFinal: float | None = None
     frequencia: float | None = None
     situacao: SituacaoMatricula
+    # Aprovado / reprovado_nota / reprovado_falta, pela regra de aprovação (só enquanto cursando).
+    situacaoPrevista: str | None = None
+    # Um item por encontro semanal da turma.
     horarios: list[HorarioAula]

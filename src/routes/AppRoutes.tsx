@@ -1,4 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Configuracoes } from '../pages/Configuracoes';
+import { DocumentosAluno } from '../pages/DocumentosAluno';
+import { ComprovanteMatricula } from '../pages/matriculas/ComprovanteMatricula';
 import { CoreLayout } from '../components/CoreLayout';
 import { MatriculaOnline } from '../pages/matriculas/MatriculaOnline';
 import { DashboardAluno } from '../pages/DashboardAluno';
@@ -9,6 +12,9 @@ import { ConsultaAcademica } from '../pages/ConsultaAcademica';
 import { ProtectedRoute } from './ProtectedRoute';
 import { CurriculoPage } from '../pages/curriculo/CurriculoPage';
 import { getTurmaRoutes } from './turmaRoutes';
+import { ProfessoresList } from '../pages/professores/ProfessoresList';
+import { AlunosList } from '../pages/alunos/AlunosList';
+import { CadastroUsuario } from '../pages/usuarios/CadastroUsuario';
 
 export function AppRoutes() {
   return (
@@ -24,8 +30,10 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRoles={['aluno']} />}>
         <Route element={<CoreLayout />}>
+          <Route path="/aluno/documentos" element={<DocumentosAluno />} />
           <Route path="/aluno/dashboard" element={<DashboardAluno />} />
           <Route path="/aluno/matriculas" element={<MatriculaOnline />} />
+          <Route path="/aluno/comprovante" element={<ComprovanteMatricula />} />
         </Route>
       </Route>
 
@@ -39,6 +47,16 @@ export function AppRoutes() {
         <Route element={<CoreLayout />}>
           <Route path="/secretaria/gestao" element={<GestaoSecretaria />} />
           {getTurmaRoutes()}
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['secretaria', 'admin']} />}>
+        <Route element={<CoreLayout />}>
+          <Route path="/configuracoes" element={<Configuracoes />} />
+          <Route path="/professores" element={<ProfessoresList />} />
+          <Route path="/professores/novo" element={<CadastroUsuario tipo="professor" />} />
+          <Route path="/alunos" element={<AlunosList />} />
+          <Route path="/alunos/novo" element={<CadastroUsuario tipo="aluno" />} />
         </Route>
       </Route>
 

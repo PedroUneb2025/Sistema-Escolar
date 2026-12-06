@@ -123,8 +123,8 @@ def test_conflito_de_sala_retorna_409_com_mensagem(client, db_session):
 
     assert resp.status_code == 409
     assert resp.json()["detail"] == (
-        "Conflito de horário: a sala A101 já está ocupada pela turma "
-        "MAT0101-T01 (Segunda-feira, 08:00 às 10:00).")
+        "Conflito de horário: a sala A101 já está ocupada pela matéria "
+        "Cálculo I (turma MAT0101-T01) (Segunda-feira, 08:00 às 10:00).")
 
 
 def test_conflito_de_professor_retorna_409(client, db_session):

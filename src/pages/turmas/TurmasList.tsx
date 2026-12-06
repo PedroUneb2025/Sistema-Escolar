@@ -103,11 +103,16 @@ export function TurmasList() {
   const getStatusBadge = (status: Turma['status']) => {
     switch (status) {
       case 'aberta':
-        return <span className="status-badge status-badge--success">Aberta</span>;
+        return <span className="status-badge status-badge--success badge-aprovado">Aberta</span>;
+      case 'planejada':
+        return <span className="status-badge">Planejada</span>;
+      case 'em andamento':
       case 'fechada':
-        return <span className="status-badge status-badge--warning">Fechada</span>;
+        return <span className="status-badge status-badge--warning badge-recuperacao">Em andamento</span>;
+      case 'encerrada':
+        return <span className="status-badge badge-recuperacao">Encerrada</span>;
       case 'cancelada':
-        return <span className="status-badge status-badge--danger">Cancelada</span>;
+        return <span className="status-badge status-badge--danger badge-reprovado">Cancelada</span>;
       default:
         return <span className="status-badge">{status}</span>;
     }
@@ -239,7 +244,9 @@ export function TurmasList() {
             >
               <option value="todos">Todos os status</option>
               <option value="aberta">Apenas Abertas</option>
-              <option value="fechada">Apenas Fechadas</option>
+              <option value="planejada">Apenas Planejadas</option>
+              <option value="em andamento">Apenas Em andamento</option>
+              <option value="encerrada">Apenas Encerradas</option>
               <option value="cancelada">Apenas Canceladas</option>
             </select>
           </div>

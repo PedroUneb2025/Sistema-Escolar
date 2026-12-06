@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -7,23 +7,32 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
 import { loginSchema } from '../schemas/authSchemas';
 import type { LoginFormData } from '../schemas/authSchemas';
+import { getRetryAfterSeconds } from '../services/apiError';
 import { DEMO_ENABLED, isDemoSession } from '../services/demoMode';
 import { getDefaultRoute } from '../routes/defaultRoute';
 
 function Brand() {
   return (
-    <div className="brand" aria-label="UNEB Campus II">
-      <span className="brand__mark" aria-hidden="true">U</span>
-      <span>
-        <strong>UNEB</strong>
-        <small>Campus II · Alagoinhas</small>
-      </span>
+    <div className="brand" aria-label="Hive64">
+      <img
+        src={`${import.meta.env.BASE_URL}logo-hive64-horizontal.svg`}
+        alt="Hive64"
+        style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
+      />
     </div>
   );
 }
 
+/** 75 -> "1:15" */
+function formatarEspera(segundos: number) {
+  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
+}
+
 export function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  // Espera imposta pela API depois de muitas tentativas erradas (HTTP 429).
+  const [bloqueadoAte, setBloqueadoAte] = useState<number | null>(null);
+  const [segundosRestantes, setSegundosRestantes] = useState(0);
   const { isAuthenticated, isLoading, login, loginDemo, loginDiretoAluno, loginDiretoDirecao, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,11 +49,27 @@ export function Login() {
     defaultValues: { email: '', password: '', remember: false },
   });
 
+  useEffect(() => {
+    if (bloqueadoAte === null) return;
+    const intervalo = window.setInterval(() => {
+      const restante = Math.max(0, Math.ceil((bloqueadoAte - Date.now()) / 1000));
+      setSegundosRestantes(restante);
+      if (restante === 0) {
+        setBloqueadoAte(null);
+        clearErrors('root');
+      }
+    }, 1000);
+    return () => window.clearInterval(intervalo);
+  }, [bloqueadoAte, clearErrors]);
+
   if (isAuthenticated && user) {
     return <Navigate to={isDemoSession() ? '/curriculo/cursos' : getDefaultRoute(user.perfis)} replace />;
   }
 
+  const emEspera = segundosRestantes > 0;
+
   const submitCredentials = handleSubmit(async (data) => {
+    if (emEspera) return;
     clearErrors('root');
 
     try {
@@ -56,6 +81,11 @@ export function Login() {
 
       navigate(requestedRoute ?? getDefaultRoute(loggedUser.perfis), { replace: true });
     } catch (error) {
+      const espera = getRetryAfterSeconds(error);
+      if (espera) {
+        setBloqueadoAte(Date.now() + espera * 1000);
+        setSegundosRestantes(espera);
+      }
       setError('root.server', {
         message: error instanceof Error ? error.message : 'Não foi possível realizar o login.',
       });
@@ -72,14 +102,9 @@ export function Login() {
       <section className="login-hero" aria-labelledby="login-welcome-title">
         <Brand />
         <div className="login-hero__content">
-          <span className="eyebrow">Sistema acadêmico</span>
-          <h1 id="login-welcome-title">Sua jornada acadêmica, mais simples.</h1>
-          <p>
-            Acesse informações, serviços e documentos do Campus II em um ambiente seguro e
-            organizado.
-          </p>
+          <h1 id="login-welcome-title">Portal acadêmico</h1>
+          <p>Consulte suas turmas, matrículas e documentos em um só lugar.</p>
         </div>
-        <p className="login-hero__footer">Universidade pública, inclusiva e transformadora.</p>
       </section>
 
       <section className="login-panel" aria-labelledby="login-form-title">
@@ -104,7 +129,7 @@ export function Login() {
                   type="email"
                   disabled={isLoading}
                   autoComplete="username"
-                  placeholder="seuemail@uneb.br"
+                  placeholder="nome@instituicao.edu.br"
                   aria-invalid={Boolean(errors.email)}
                   aria-describedby={errors.email ? 'email-error' : undefined}
                   {...register('email')}
@@ -157,21 +182,23 @@ export function Login() {
               <span>Manter meu acesso neste dispositivo</span>
             </label>
 
-            <button className="primary-button" type="submit" disabled={isLoading}>
-              {isLoading ? <><LoadingSpinner label="Validando credenciais" /> Validando...</> : 'Continuar'}
+            <button className="primary-button" type="submit" disabled={isLoading || emEspera}>
+              {isLoading
+                ? <><LoadingSpinner label="Validando credenciais" /> Validando...</>
+                : emEspera ? `Aguarde ${formatarEspera(segundosRestantes)}` : 'Continuar'}
             </button>
           </form>
-          <div className="demo-credentials" style={{ marginTop: '1.5rem', background: '#e0f2fe', border: '1px solid #bae6fd' }}>
+          {DEMO_ENABLED && <div className="demo-credentials" style={{ marginTop: '1.5rem', background: 'var(--hive-cream)', border: '1px solid var(--hive-cream)' }}>
             <div style={{ width: '100%' }}>
-              <strong style={{ color: '#0369a1', fontSize: '0.85rem' }}>Acesso Rápido para Demonstração (Sem Login)</strong>
-              <p style={{ margin: '0.35rem 0 0.75rem', fontSize: '0.76rem', color: '#075985' }}>
+              <strong style={{ color: 'var(--hive-gold-ink)', fontSize: '0.85rem' }}>Acesso Rápido para Demonstração (Sem Login)</strong>
+              <p style={{ margin: '0.35rem 0 0.75rem', fontSize: '0.76rem', color: 'var(--hive-text-muted)' }}>
                 Clique abaixo para entrar diretamente e testar as telas e painéis:
               </p>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="primary-button"
-                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: '#0284c7' }}
+                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: 'var(--hive-gold-ink)' }}
                   onClick={() => {
                     loginDiretoAluno();
                     navigate('/aluno/consulta');
@@ -182,7 +209,7 @@ export function Login() {
                 <button
                   type="button"
                   className="primary-button"
-                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: '#0369a1' }}
+                  style={{ flex: '1 1 140px', minHeight: '40px', padding: '0.5rem 0.8rem', fontSize: '0.82rem', background: 'var(--hive-gold-ink)' }}
                   onClick={() => {
                     loginDiretoDirecao();
                     navigate('/secretaria/gestao');
@@ -192,7 +219,7 @@ export function Login() {
                 </button>
               </div>
             </div>
-          </div>
+          </div>}
 
           {DEMO_ENABLED && <div className="demo-credentials">
             <div>

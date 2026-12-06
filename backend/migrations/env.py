@@ -28,6 +28,8 @@ TABELAS_GERENCIADAS = {
     "matriz_curricular", "matriz_disciplina",
     "turma", "matricula_turma",
     "disciplina_prerequisito",
+    # Sprint 5 (DBA-1)
+    "sequencia", "redefinicao_senha", "professor_disciplina",
 }
 
 def include_object(object, name, type_, reflected, compare_to):

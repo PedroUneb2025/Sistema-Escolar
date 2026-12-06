@@ -1,11 +1,13 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { useAuth } from '../hooks/useAuth';
+import { CalendarioAcademico } from '../components/CalendarioAcademico';
+import { MiniCalendarioAulas } from '../components/MiniCalendarioAulas';
 
 const services = [
-  { title: 'Notas e frequência', description: 'Consulte avaliações, médias e presença.', icon: 'chart' as const },
-  { title: 'Próxima aula', description: 'Engenharia de Software · Sala 12', icon: 'clock' as const },
-  { title: 'Documentos', description: 'Solicite atestados e comprovantes.', icon: 'file' as const },
+  { title: 'Notas e frequência', description: 'Consulte avaliações, médias e presença.', to: '/aluno/consulta', icon: 'chart' as const },
+  { title: 'Comprovante de matrícula', description: 'Emita ou salve em PDF seu comprovante oficial.', to: '/aluno/comprovante', icon: 'file' as const },
+  { title: 'Documentos e atestados', description: 'Veja como solicitar atestados e requerimentos.', to: '/aluno/documentos', icon: 'file' as const },
 ];
 
 export function DashboardAluno() {
@@ -37,7 +39,7 @@ export function DashboardAluno() {
               <h3>{service.title}</h3><p>{service.description}</p>
               <button
                 type="button"
-                onClick={() => navigate('/aluno/consulta')}
+                onClick={() => navigate(service.to)}
               >
                 Ver detalhes <span aria-hidden="true">→</span>
               </button>
@@ -46,8 +48,12 @@ export function DashboardAluno() {
         </div>
       </section>
 
+      <CalendarioAcademico />
+
+      <MiniCalendarioAulas />
+
       <section className="dashboard-grid" aria-label="Informações do semestre">
-        <article className="dashboard-card">
+        <article className="dashboard-card highlight">
           <div className="dashboard-card__heading">
             <div><span className="section-label">Progresso</span><h2>Conclusão do curso</h2></div><strong>72%</strong>
           </div>

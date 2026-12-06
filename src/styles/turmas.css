@@ -196,7 +196,7 @@
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  box-shadow: 0 4px 12px rgba(3, 36, 71, 0.03);
+  box-shadow: 0 4px 12px rgba(71, 53, 3, 0.03);
 }
 
 .search-field {
@@ -241,8 +241,8 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #cbd5e1;
-  color: #334155;
+  background: var(--hive-border-subtle);
+  color: var(--hive-text-muted);
 }
 
 .filter-selects {
@@ -274,7 +274,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--white);
-  box-shadow: 0 4px 16px rgba(3, 36, 71, 0.035);
+  box-shadow: 0 4px 16px rgba(71, 53, 3, 0.035);
 }
 
 .turmas-table {
@@ -287,8 +287,8 @@
 .turmas-table th {
   padding: 0.95rem 1.1rem;
   border-bottom: 2px solid var(--line);
-  background: #f8fafc;
-  color: #475569;
+  background: var(--hive-bg);
+  color: var(--hive-text-muted);
   font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -307,7 +307,7 @@
 }
 
 .turmas-table tbody tr:hover {
-  background: #f8fbff;
+  background: var(--hive-bg);
 }
 
 .turmas-table tbody tr:last-child td {
@@ -327,13 +327,13 @@
 }
 
 .turma-name {
-  color: #475569;
+  color: var(--hive-text-muted);
   font-size: 0.82rem;
 }
 
 .turma-professor {
   font-weight: 650;
-  color: #1e293b;
+  color: var(--hive-text);
 }
 
 .semester-pill {
@@ -350,7 +350,7 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: #334155;
+  color: var(--hive-text-muted);
 }
 
 .schedule-badge svg {
@@ -373,11 +373,11 @@
   display: inline-block;
   padding: 0.3rem 0.65rem;
   border-radius: 6px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--hive-bg);
+  border: 1px solid var(--hive-border-subtle);
   font-size: 0.78rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--hive-text-muted);
 }
 
 .vagas-cell {
@@ -541,7 +541,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--white);
-  box-shadow: 0 8px 30px rgba(3, 36, 71, 0.05);
+  box-shadow: 0 8px 30px rgba(71, 53, 3, 0.05);
 }
 
 .form-section {
@@ -557,7 +557,7 @@
   display: block;
   margin-bottom: 0.4rem;
   padding-bottom: 0.4rem;
-  border-bottom: 1px solid #edf2f7;
+  border-bottom: 1px solid var(--hive-bg);
 }
 
 .form-grid {
@@ -608,14 +608,14 @@
 .simulation-box {
   padding: 1rem 1.2rem;
   border-radius: var(--radius-sm);
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
+  background: var(--hive-bg);
+  border: 1px dashed var(--hive-border-subtle);
 }
 
 .simulation-box .checkbox-field {
   margin: 0;
   font-size: 0.84rem;
-  color: #334155;
+  color: var(--hive-text-muted);
 }
 
 /* Botões do Formulário */
@@ -646,7 +646,7 @@
 }
 
 .secondary-button:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: var(--hive-bg);
 }
 
 .danger-button {
@@ -702,7 +702,7 @@
   padding: 2rem;
   border-radius: var(--radius-md);
   background: var(--white);
-  box-shadow: 0 24px 60px rgba(3, 36, 71, 0.22);
+  box-shadow: 0 24px 60px rgba(71, 53, 3, 0.22);
   animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -741,7 +741,7 @@
 
 .modal-description {
   text-align: center;
-  color: #475569;
+  color: var(--hive-text-muted);
   font-size: 0.9rem;
   margin-bottom: 1.2rem;
   line-height: 1.5;
@@ -754,8 +754,8 @@
   padding: 0.9rem 1rem;
   margin-bottom: 1rem;
   border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--hive-bg);
+  border: 1px solid var(--hive-border-subtle);
   font-size: 0.8rem;
 }
 
@@ -802,7 +802,7 @@
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  box-shadow: 0 10px 30px rgba(3, 36, 71, 0.05);
+  box-shadow: 0 10px 30px rgba(71, 53, 3, 0.05);
 }
 
 .error-card svg {

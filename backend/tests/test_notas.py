@@ -118,6 +118,10 @@ def test_resumo_da_turma(client, db_session):
             "matriculado": 3, "aprovado": 0, "reprovado_nota": 0,
             "reprovado_falta": 0, "trancado": 1,
         },
+        # Só quem está cursando: 8/90 aprova, 6/70 reprova por falta, sem dados = indefinida.
+        "situacaoPrevista": {
+            "aprovado": 1, "reprovado_nota": 0, "reprovado_falta": 1, "indefinida": 1,
+        },
     }
 
 

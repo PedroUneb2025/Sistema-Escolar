@@ -74,7 +74,7 @@ def test_excluir_sala_com_turma_retorna_409(client, db_session):
     _usuario(db_session, "sec@sga.edu", "SECRETARIA")
     turma = _turma(db_session, _professor(db_session, 1), "T1")
 
-    resp = client.delete(f"/salas/{turma.id_sala}", headers=_headers(client, "sec@sga.edu"))
+    resp = client.delete(f"/salas/{turma.encontros[0].id_sala}", headers=_headers(client, "sec@sga.edu"))
 
     assert resp.status_code == 409
-    assert db_session.get(Sala, turma.id_sala) is not None
+    assert db_session.get(Sala, turma.encontros[0].id_sala) is not None

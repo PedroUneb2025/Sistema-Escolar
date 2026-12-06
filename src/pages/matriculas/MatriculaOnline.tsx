@@ -10,7 +10,15 @@ import '../../styles/matriculas.css';
 function impedimento(turma: Turma, matriculas: Matricula[], turmas: Turma[]) {
   // O banco impede uma segunda matrícula na mesma turma, independentemente da situação.
   if (matriculas.some((m) => String(m.id_turma) === turma.id)) return 'Já possui matrícula nesta turma';
-  if (turma.status !== 'aberta') return turma.status === 'cancelada' ? 'Turma cancelada' : 'Turma fechada';
+  if (turma.status !== 'aberta') {
+    const motivos: Partial<Record<Turma['status'], string>> = {
+      cancelada: 'Turma cancelada',
+      planejada: 'Matrícula ainda não aberta',
+      'em andamento': 'Matrícula encerrada (turma em andamento)',
+      encerrada: 'Turma encerrada',
+    };
+    return motivos[turma.status] ?? 'Turma fechada';
+  }
   if (turma.vagasOcupadas >= turma.vagas) return 'Sem vagas';
   const conflito = matriculas.filter((m) => m.situacao === 'matriculado').some((m) => {
     const outra = m.turma ?? turmas.find((t) => t.id === String(m.id_turma));

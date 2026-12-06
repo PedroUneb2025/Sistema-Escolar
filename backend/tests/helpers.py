@@ -5,7 +5,7 @@ from app.models.curriculo import Disciplina
 from app.models.pessoas import Aluno, Professor
 from app.models.rbac import Perfil
 from app.models.sala import Sala
-from app.models.turma import DiaSemana, Turma
+from app.models.turma import DiaSemana, StatusTurma, Turma, TurmaHorario
 from app.models.usuario import StatusUsuario, Usuario
 
 
@@ -53,8 +53,8 @@ def _professor(db, n: int) -> Professor:
     return prof
 
 
-def _disciplina(db, codigo: str, nome: str | None = None) -> Disciplina:
-    disciplina = Disciplina(codigo=codigo, nome=nome or f"Disciplina {codigo}")
+def _disciplina(db, codigo: str, nome: str | None = None, carga_horaria: int | None = None) -> Disciplina:
+    disciplina = Disciplina(codigo=codigo, nome=nome or f"Disciplina {codigo}", carga_horaria=carga_horaria)
     db.add(disciplina)
     db.commit()
     db.refresh(disciplina)
@@ -62,7 +62,9 @@ def _disciplina(db, codigo: str, nome: str | None = None) -> Disciplina:
 
 
 def _turma(db, professor: Professor, codigo: str, dia=DiaSemana.SEG, ini=time(8), fim=time(10), vagas=30,
-           disciplina: Disciplina | None = None, semestre="2026.2") -> Turma:
+           disciplina: Disciplina | None = None, semestre="2026.2",
+           status=StatusTurma.aberta) -> Turma:
+    """Turma aberta com um encontro (sala própria). Passe `status` para outro estado."""
     if disciplina is None:
         disciplina = _disciplina(db, f"D-{codigo}", f"Disciplina {codigo}")
     sala = Sala(codigo=f"S-{codigo}", bloco_predio="A", capacidade=40)
@@ -71,13 +73,11 @@ def _turma(db, professor: Professor, codigo: str, dia=DiaSemana.SEG, ini=time(8)
     turma = Turma(
         id_disciplina=disciplina.id_disciplina,
         id_professor=professor.id_professor,
-        id_sala=sala.id_sala,
         semestre_letivo=semestre,
         codigo_turma=codigo,
-        dia_semana=dia,
-        hora_inicio=ini,
-        hora_fim=fim,
         vagas_totais=vagas,
+        status=status,
+        encontros=[TurmaHorario(id_sala=sala.id_sala, dia_semana=dia, hora_inicio=ini, hora_fim=fim)],
     )
     db.add(turma)
     db.commit()

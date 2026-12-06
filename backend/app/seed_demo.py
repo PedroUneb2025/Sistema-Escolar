@@ -22,7 +22,7 @@ from app.models.curriculo import Disciplina
 from app.models.pessoas import Aluno, Professor
 from app.models.rbac import Perfil
 from app.models.sala import Sala
-from app.models.turma import DiaSemana, Turma
+from app.models.turma import DiaSemana, StatusTurma, Turma, TurmaHorario
 from app.models.usuario import StatusUsuario, Usuario
 
 SENHA_DEMO = "Senha@123"
@@ -96,7 +96,9 @@ def run() -> None:
 
         disciplina = db.query(Disciplina).filter_by(codigo="PROG1").first()
         if disciplina is None:
-            disciplina = Disciplina(codigo="PROG1", nome="Programação I", ementa="Lógica de programação.")
+            disciplina = Disciplina(
+                codigo="PROG1", nome="Programação I", carga_horaria=60, ementa="Lógica de programação."
+            )
             db.add(disciplina)
             db.flush()
 
@@ -107,13 +109,16 @@ def run() -> None:
             db.add(Turma(
                 id_disciplina=disciplina.id_disciplina,
                 id_professor=professor.id_professor,
-                id_sala=sala.id_sala,
                 semestre_letivo="2026.2",
                 codigo_turma="PROG1-A",
-                dia_semana=DiaSemana.SEG,
-                hora_inicio=time(8, 0),
-                hora_fim=time(10, 0),
                 vagas_totais=40,
+                status=StatusTurma.aberta,
+                encontros=[TurmaHorario(
+                    id_sala=sala.id_sala,
+                    dia_semana=DiaSemana.SEG,
+                    hora_inicio=time(8, 0),
+                    hora_fim=time(10, 0),
+                )],
             ))
 
         db.commit()
