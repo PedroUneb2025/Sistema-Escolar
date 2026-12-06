@@ -1,4 +1,8 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
+
+Turno = Literal["matutino", "vespertino", "noturno", "integral"]
 
 
 # ---------- Curso ----------
@@ -7,12 +11,18 @@ class CursoCreate(BaseModel):
     codigo: str = Field(max_length=20)
     nome: str = Field(max_length=120)
     grau: str = Field(max_length=50)
+    id_departamento: int | None = None  # S5-12
+    turno: Turno | None = None
+    duracao_semestres: int | None = Field(default=None, gt=0)
 
 
 class CursoUpdate(BaseModel):
     codigo: str | None = Field(default=None, max_length=20)
     nome: str | None = Field(default=None, max_length=120)
     grau: str | None = Field(default=None, max_length=50)
+    id_departamento: int | None = None
+    turno: Turno | None = None
+    duracao_semestres: int | None = Field(default=None, gt=0)
 
 
 class CursoRead(BaseModel):
@@ -22,6 +32,9 @@ class CursoRead(BaseModel):
     codigo: str
     nome: str
     grau: str
+    id_departamento: int | None = None
+    turno: str | None = None
+    duracao_semestres: int | None = None
 
 
 # ---------- Disciplina ----------

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_perfis
 from app.db.session import get_db
-from app.models.curriculo import Curso, Disciplina, MatrizCurricular, MatrizDisciplina
+from app.models.curriculo import Curso, Departamento, Disciplina, MatrizCurricular, MatrizDisciplina
 from app.models.pessoas import Professor
 from app.models.professor_disciplina import ProfessorDisciplina
 from app.services.numeracao import gerar_codigo_disciplina
@@ -41,6 +41,11 @@ def _buscar_ou_404(db: Session, model, pk_valor: int, pk_nome: str, rotulo: str)
     return obj
 
 
+def _checar_departamento(db: Session, id_departamento: int | None) -> None:
+    if id_departamento is not None and db.get(Departamento, id_departamento) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Departamento não encontrado")
+
+
 # =========================== Curso ===========================
 
 @router.get("/cursos", response_model=list[CursoRead], dependencies=[pode_ler])
@@ -55,6 +60,7 @@ def obter_curso(id_curso: int, db: Session = Depends(get_db)):
 
 @router.post("/cursos", response_model=CursoRead, status_code=status.HTTP_201_CREATED, dependencies=[pode_escrever])
 def criar_curso(dados: CursoCreate, db: Session = Depends(get_db)):
+    _checar_departamento(db, dados.id_departamento)
     curso = Curso(**dados.model_dump())
     db.add(curso)
     try:
@@ -69,6 +75,8 @@ def criar_curso(dados: CursoCreate, db: Session = Depends(get_db)):
 @router.put("/cursos/{id_curso}", response_model=CursoRead, dependencies=[pode_escrever])
 def atualizar_curso(id_curso: int, dados: CursoUpdate, db: Session = Depends(get_db)):
     curso = _buscar_ou_404(db, Curso, id_curso, "id_curso", "Curso")
+    if "id_departamento" in dados.model_fields_set:
+        _checar_departamento(db, dados.id_departamento)
     for campo, valor in dados.model_dump(exclude_unset=True).items():
         setattr(curso, campo, valor)
     try:

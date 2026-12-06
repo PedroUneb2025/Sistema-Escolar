@@ -14,6 +14,7 @@ class ProfessorResumo(BaseModel):
     email: str
     titulacao: str | None
     status: str  # ativo | inativo | bloqueado
+    id_departamento: int | None = None  # S5-12
 
 
 class ProfessorRead(ProfessorResumo):
@@ -31,6 +32,7 @@ class ProfessorUpdate(BaseModel):
     nome_completo: str = Field(min_length=3, max_length=150)
     cpf: str
     titulacao: str | None = Field(default=None, max_length=50)
+    id_departamento: int | None = None  # só muda se for enviado
 
     _cpf = field_validator("cpf", mode="before")(_normalizar_cpf)
 
@@ -48,6 +50,7 @@ class ProfessorPatch(BaseModel):
     nome_completo: str | None = Field(default=None, min_length=3, max_length=150)
     cpf: str | None = None
     titulacao: str | None = Field(default=None, max_length=50)
+    id_departamento: int | None = None
 
     @field_validator("cpf", mode="before")
     @classmethod

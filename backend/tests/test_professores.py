@@ -42,7 +42,7 @@ def test_lista_traz_email_titulacao_e_status_sem_cpf(client, db_session):
     corpo = resp.json()
     assert [p["nome_completo"] for p in corpo] == ["Ana Beatriz", "Carlos Eduardo", "Zélia Souza"]
     assert set(corpo[0]) == {
-        "id_professor", "nome_completo", "matricula_funcional", "email", "titulacao", "status"}
+        "id_professor", "nome_completo", "matricula_funcional", "email", "titulacao", "id_departamento", "status"}
     assert corpo[0]["email"] == "prof1@sga.edu"
     assert corpo[0]["titulacao"] == "Doutora"
     assert corpo[0]["status"] == "ativo"
