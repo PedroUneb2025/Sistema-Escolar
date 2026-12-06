@@ -26,15 +26,17 @@ class CursoRead(BaseModel):
 
 # ---------- Disciplina ----------
 
+# S5-05: o código (DISC0001) é gerado pelo sistema. Se o front antigo ainda enviar o campo,
+# ele é ignorado, e o código nunca muda depois de criado.
 class DisciplinaCreate(BaseModel):
-    codigo: str = Field(max_length=20)
     nome: str = Field(max_length=120)
+    carga_horaria: int | None = Field(default=None, gt=0)  # horas-aula; base da frequência
     ementa: str | None = None
 
 
 class DisciplinaUpdate(BaseModel):
-    codigo: str | None = Field(default=None, max_length=20)
     nome: str | None = Field(default=None, max_length=120)
+    carga_horaria: int | None = Field(default=None, gt=0)
     ementa: str | None = None
 
 
@@ -44,6 +46,7 @@ class DisciplinaRead(BaseModel):
     id_disciplina: int
     codigo: str
     nome: str
+    carga_horaria: int | None
     ementa: str | None
 
 

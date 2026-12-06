@@ -85,9 +85,11 @@ def test_fluxo_matriz_e_disciplina(client, db_session):
     ).json()
     assert matriz["ativo"] is True
 
-    disciplina = client.post(
-        "/disciplinas", json={"codigo": "CALC1", "nome": "Cálculo I"}, headers=headers
-    ).json()
+    resp = client.post(
+        "/disciplinas", json={"nome": "Cálculo I", "carga_horaria": 80}, headers=headers
+    )
+    print("RESPOSTA:", resp.status_code, resp.json())
+    disciplina = resp.json()
 
     vinculo = client.post(
         f"/matrizes/{matriz['id_matriz']}/disciplinas",
