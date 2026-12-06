@@ -18,6 +18,7 @@ class AlunoDetalhe(BaseModel):
     cpf: str
     data_nascimento: date
     telefone: str | None = None
+    id_curso: int | None = None
 
 
 class AlunoUpdate(BaseModel):
@@ -28,6 +29,8 @@ class AlunoUpdate(BaseModel):
     cpf: str
     data_nascimento: date
     telefone: str | None = Field(default=None, max_length=20)
+    # S5-07: só muda o curso se o campo vier no corpo (ausente = não mexe; null = tira o curso).
+    id_curso: int | None = None
 
     _cpf = field_validator("cpf", mode="before")(_normalizar_cpf)
 

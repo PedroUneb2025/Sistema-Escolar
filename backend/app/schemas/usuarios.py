@@ -34,10 +34,9 @@ class AlunoCreate(_ContaBase):
     cpf: str
     data_nascimento: date
     telefone: str | None = Field(default=None, max_length=20)
+    id_curso: int | None = None  # S5-07: curso do aluno (opcional)
 
     _cpf = field_validator("cpf", mode="before")(_normalizar_cpf)
-
-
 class ProfessorCreate(_ContaBase):
     nome_completo: str = Field(min_length=3, max_length=150)
     cpf: str

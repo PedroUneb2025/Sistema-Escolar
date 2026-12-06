@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_perfis
 from app.core.security import hash_password
 from app.db.session import get_db
+from app.models.curriculo import Curso
 from app.models.pessoas import Aluno, Professor
 from app.models.rbac import Perfil
 from app.models.usuario import StatusUsuario, Usuario
@@ -54,6 +55,8 @@ def cadastrar_aluno(dados: AlunoCreate, db: Session = Depends(get_db)):
     _checar_email_livre(db, dados.email)
     if _existe(db, Aluno.cpf, dados.cpf):
         raise HTTPException(status.HTTP_409_CONFLICT, "CPF já cadastrado")
+    if dados.id_curso is not None and db.get(Curso, dados.id_curso) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Curso não encontrado")
 
     # Conta + registro do aluno na mesma transação: ou cria os dois ou nenhum.
     usuario = _novo_usuario(dados.email, dados.senha, [perfil])
@@ -65,6 +68,7 @@ def cadastrar_aluno(dados: AlunoCreate, db: Session = Depends(get_db)):
         matricula = gerar_matricula_aluno(db)
         aluno = Aluno(
             id_usuario=usuario.id_usuario,
+            id_curso=dados.id_curso,
             matricula=matricula,
             nome_completo=dados.nome_completo,
             cpf=dados.cpf,

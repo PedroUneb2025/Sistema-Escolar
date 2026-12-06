@@ -25,7 +25,7 @@ class AlunoPerfil(BaseModel):
     status: StatusUsuario
     matricula: str
     nome_completo: str
-
+    id_curso: int | None = None  # S5-07
 
 @router.get("/me", response_model=AlunoPerfil)
 def meu_cadastro(
@@ -41,4 +41,5 @@ def meu_cadastro(
         status=usuario.status,
         matricula=aluno.matricula,
         nome_completo=aluno.nome_completo,
+        id_curso=aluno.id_curso,
     )
