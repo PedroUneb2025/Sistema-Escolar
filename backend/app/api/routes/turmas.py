@@ -10,6 +10,7 @@ from app.db.session import get_db
 from app.models.curriculo import Disciplina
 from app.models.oferta import OfertaCurso
 from app.models.pessoas import Professor
+from app.models.professor_disciplina import ProfessorDisciplina
 from app.models.sala import Sala
 from app.models.turma import (
     DiaSemana,
@@ -449,6 +450,15 @@ def _planejar(db: Session, dados: TurmaWrite, atual: Turma | None) -> _Plano:
     # ----- vagas, conflitos, grade, lotação -----
     nome_disciplina = db.get(Disciplina, dados.idDisciplina).nome
     alertas: list[str] = []
+    # S5-08: professor fora da lista de habilitados da disciplina só gera aviso (não bloqueia).
+    # Disciplina sem nenhum habilitado cadastrado (catálogo antigo) não avisa.
+    habilitados = set(db.scalars(
+        select(ProfessorDisciplina.id_professor).where(ProfessorDisciplina.id_disciplina == dados.idDisciplina)
+    ).all())
+    if habilitados and dados.idProfessor not in habilitados:
+        alertas.append(
+            f"O professor {professor.nome_completo} não está habilitado na disciplina {nome_disciplina}."
+        )
     try:
         validar_vagas(dados.vagas, _matriculados(db, id_atual) if id_atual is not None else 0)
         if novo_status != "cancelada" and encontros:
