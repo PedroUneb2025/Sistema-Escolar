@@ -9,7 +9,7 @@ class Aluno(Base):
 
     id_aluno: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     id_usuario: Mapped[int] = mapped_column(ForeignKey("usuario.id_usuario"), unique=True, nullable=False)
-    id_curso: Mapped[int | None] = mapped_column(ForeignKey("curso.id_curso"))
+    id_curso: Mapped[int | None] = mapped_column(ForeignKey("curso.id_curso", name="fk_aluno_curso"))
     matricula: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
     nome_completo: Mapped[str] = mapped_column(String(150), nullable=False)
     cpf: Mapped[str] = mapped_column(CHAR(11), unique=True, nullable=False)

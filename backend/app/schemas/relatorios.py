@@ -11,6 +11,7 @@ class AlunoResumo(BaseModel):
     nome_completo: str
     email: str
     status: StatusUsuario
+    id_curso: int | None = None
 
 
 class AlunoNaTurma(BaseModel):

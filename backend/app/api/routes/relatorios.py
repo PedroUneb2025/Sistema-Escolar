@@ -27,12 +27,16 @@ somente_gestor = Depends(require_perfis("SECRETARIA", "ADMIN"))
 @router.get("/alunos", response_model=list[AlunoResumo], dependencies=[somente_gestor])
 def listar_alunos(
     busca: str | None = Query(default=None, description="Filtra por nome ou matrícula"),
+    id_curso: int | None = Query(default=None, description="Filtra pelo curso do aluno"),
     limite: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
     stmt = (
-        select(Aluno.id_aluno, Aluno.matricula, Aluno.nome_completo, Usuario.email, Usuario.status)
+        select(
+            Aluno.id_aluno, Aluno.matricula, Aluno.nome_completo, Aluno.id_curso,
+            Usuario.email, Usuario.status,
+        )
         .join(Usuario, Usuario.id_usuario == Aluno.id_usuario)
         .order_by(Aluno.nome_completo)
         .limit(limite)
@@ -41,9 +45,10 @@ def listar_alunos(
     if busca:
         padrao = f"%{busca}%"
         stmt = stmt.where(or_(Aluno.nome_completo.ilike(padrao), Aluno.matricula.ilike(padrao)))
+    if id_curso is not None:
+        stmt = stmt.where(Aluno.id_curso == id_curso)
 
     return [AlunoResumo(**linha._mapping) for linha in db.execute(stmt).all()]
-
 
 @router.get("/matriculados", response_model=list[MatriculadoRow], dependencies=[somente_gestor])
 def listar_matriculados(

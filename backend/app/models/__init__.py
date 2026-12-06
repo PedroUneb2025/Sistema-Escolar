@@ -17,3 +17,6 @@ from app.models.turma import (  # noqa: F401
     TurmaHorario,
 )
 from app.models.usuario import StatusUsuario, Usuario  # noqa: F401
+from app.models.professor_disciplina import ProfessorDisciplina  # noqa: F401
+from app.models.redefinicao_senha import RedefinicaoSenha  # noqa: F401
+from app.models.sequencia import Sequencia  # noqa: F401

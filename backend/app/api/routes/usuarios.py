@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+﻿from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -6,10 +6,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_perfis
 from app.core.security import hash_password
 from app.db.session import get_db
+from app.models.curriculo import Curso
 from app.models.pessoas import Aluno, Professor
 from app.models.rbac import Perfil
 from app.models.usuario import StatusUsuario, Usuario
 from app.schemas.usuarios import AlunoCreate, FuncionarioCreate, ProfessorCreate, UsuarioCriado
+from app.services.numeracao import gerar_matricula_aluno, gerar_matricula_funcional
 
 router = APIRouter(prefix="/usuarios", tags=["usuarios"])
 
@@ -40,6 +42,8 @@ def _checar_email_livre(db: Session, email: str) -> None:
 
 
 def _novo_usuario(email: str, senha: str, perfis: list[Perfil]) -> Usuario:
+    # O hash da senha (lento de propósito) é calculado aqui, ANTES de o cadastro pegar a
+    # trava do contador de matrícula, para a trava durar só o tempo dos INSERTs.
     usuario = Usuario(email=email, senha_hash=hash_password(senha), status=StatusUsuario.ativo)
     usuario.perfis.extend(perfis)
     return usuario
@@ -49,19 +53,23 @@ def _novo_usuario(email: str, senha: str, perfis: list[Perfil]) -> Usuario:
 def cadastrar_aluno(dados: AlunoCreate, db: Session = Depends(get_db)):
     perfil = _perfil_ou_400(db, "ALUNO")
     _checar_email_livre(db, dados.email)
-    if _existe(db, Aluno.matricula, dados.matricula):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Matrícula já cadastrada")
     if _existe(db, Aluno.cpf, dados.cpf):
         raise HTTPException(status.HTTP_409_CONFLICT, "CPF já cadastrado")
+    if dados.id_curso is not None and db.get(Curso, dados.id_curso) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Curso não encontrado")
 
     # Conta + registro do aluno na mesma transação: ou cria os dois ou nenhum.
     usuario = _novo_usuario(dados.email, dados.senha, [perfil])
     db.add(usuario)
     try:
         db.flush()  # gera o id_usuario
+        # S5-04: a matrícula é gerada aqui, na mesma transação. A linha do contador fica
+        # travada até o commit; se algo falhar, o rollback devolve o número também.
+        matricula = gerar_matricula_aluno(db)
         aluno = Aluno(
             id_usuario=usuario.id_usuario,
-            matricula=dados.matricula,
+            id_curso=dados.id_curso,
+            matricula=matricula,
             nome_completo=dados.nome_completo,
             cpf=dados.cpf,
             data_nascimento=dados.data_nascimento,
@@ -71,7 +79,7 @@ def cadastrar_aluno(dados: AlunoCreate, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "E-mail, matrícula ou CPF já cadastrados")
+        raise HTTPException(status.HTTP_409_CONFLICT, "E-mail ou CPF já cadastrados")
 
     return UsuarioCriado(
         id_usuario=usuario.id_usuario,
@@ -79,6 +87,7 @@ def cadastrar_aluno(dados: AlunoCreate, db: Session = Depends(get_db)):
         perfis=usuario.nomes_perfis,
         id_aluno=aluno.id_aluno,
         nome_completo=aluno.nome_completo,
+        matricula=aluno.matricula,
     )
 
 
@@ -86,8 +95,6 @@ def cadastrar_aluno(dados: AlunoCreate, db: Session = Depends(get_db)):
 def cadastrar_professor(dados: ProfessorCreate, db: Session = Depends(get_db)):
     perfil = _perfil_ou_400(db, "PROFESSOR")
     _checar_email_livre(db, dados.email)
-    if _existe(db, Professor.matricula_funcional, dados.matricula_funcional):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Matrícula funcional já cadastrada")
     if _existe(db, Professor.cpf, dados.cpf):
         raise HTTPException(status.HTTP_409_CONFLICT, "CPF já cadastrado")
 
@@ -95,9 +102,10 @@ def cadastrar_professor(dados: ProfessorCreate, db: Session = Depends(get_db)):
     db.add(usuario)
     try:
         db.flush()
+        matricula = gerar_matricula_funcional(db)
         professor = Professor(
             id_usuario=usuario.id_usuario,
-            matricula_funcional=dados.matricula_funcional,
+            matricula_funcional=matricula,
             nome_completo=dados.nome_completo,
             cpf=dados.cpf,
             titulacao=dados.titulacao,
@@ -106,7 +114,7 @@ def cadastrar_professor(dados: ProfessorCreate, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "E-mail, matrícula funcional ou CPF já cadastrados")
+        raise HTTPException(status.HTTP_409_CONFLICT, "E-mail ou CPF já cadastrados")
 
     return UsuarioCriado(
         id_usuario=usuario.id_usuario,
@@ -114,6 +122,7 @@ def cadastrar_professor(dados: ProfessorCreate, db: Session = Depends(get_db)):
         perfis=usuario.nomes_perfis,
         id_professor=professor.id_professor,
         nome_completo=professor.nome_completo,
+        matricula=professor.matricula_funcional,
     )
 
 

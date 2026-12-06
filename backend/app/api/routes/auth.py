@@ -1,19 +1,31 @@
-# Destino: backend/app/api/routes/auth.py (substitui o arquivo atual)
+import hashlib
 import logging
 import math
+import secrets
+from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.limitador_login import limitador_login
+from app.core.limitador_pedidos import limitador_pedidos
 from app.core.security import emitir_token, hash_password, verify_password
 from app.db.session import get_db
+from app.models.redefinicao_senha import RedefinicaoSenha
 from app.models.usuario import StatusUsuario, Usuario
-from app.schemas.auth import AlterarSenhaIn, Token, UsuarioRead
+from app.schemas.auth import (
+    AlterarSenhaIn,
+    EsqueciSenhaRequest,
+    MensagemResponse,
+    RedefinirSenhaRequest,
+    Token,
+    UsuarioRead,
+)
+from app.services.envio_email import enviar_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -118,3 +130,87 @@ def alterar_senha(
     usuario_atual.senha_hash = hash_password(dados.nova_senha)
     db.commit()
     limitador_login.registrar_sucesso(chave)
+
+
+# ---------- S5-21: recuperar senha por e-mail ----------
+
+MENSAGEM_NEUTRA = "Se o e-mail estiver cadastrado, enviaremos um link para criar uma nova senha."
+
+
+def _agora() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)  # colunas DateTime sem fuso, em UTC
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()  # 64 caracteres
+
+
+@router.post("/esqueci-senha", response_model=MensagemResponse)
+def esqueci_senha(
+    dados: EsqueciSenhaRequest,
+    request: Request,
+    background: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    espera = limitador_pedidos.registrar(dados.email, _ip_do_cliente(request))
+    if espera:
+        raise _muitas_tentativas(espera)
+
+    usuario = db.scalar(select(Usuario).where(Usuario.email == dados.email))
+    # A resposta é a mesma exista a conta ou não; o e-mail sai em segundo plano para
+    # a demora também não revelar nada.
+    if usuario is not None and usuario.status == StatusUsuario.ativo:
+        agora = _agora()
+        db.execute(
+            update(RedefinicaoSenha)
+            .where(RedefinicaoSenha.id_usuario == usuario.id_usuario, RedefinicaoSenha.usado_em.is_(None))
+            .values(usado_em=agora)
+        )
+        token = secrets.token_urlsafe(32)  # 32 bytes aleatórios; só o hash é gravado
+        db.add(RedefinicaoSenha(
+            id_usuario=usuario.id_usuario,
+            token_hash=_hash_token(token),
+            expira_em=agora + timedelta(minutes=settings.REDEFINICAO_SENHA_EXPIRA_MINUTOS),
+        ))
+        db.commit()
+        link = f"{settings.FRONTEND_URL}/redefinir-senha?token={token}"
+        background.add_task(
+            enviar_email,
+            usuario.email,
+            "Recuperação de senha - SGA-Edu",
+            f"Para criar uma nova senha, abra o link (vale por "
+            f"{settings.REDEFINICAO_SENHA_EXPIRA_MINUTOS} minutos e só pode ser usado uma vez):\n\n"
+            f"{link}\n\nSe não foi você, ignore este e-mail.",
+        )
+    return MensagemResponse(mensagem=MENSAGEM_NEUTRA)
+
+
+@router.post("/redefinir-senha", response_model=MensagemResponse)
+def redefinir_senha(dados: RedefinirSenhaRequest, db: Session = Depends(get_db)):
+    invalido = HTTPException(status.HTTP_400_BAD_REQUEST, "Link inválido ou expirado. Peça um novo.")
+    agora = _agora()
+
+    # with_for_update: dois usos simultâneos do mesmo link não passam os dois (MySQL).
+    pedido = db.scalar(
+        select(RedefinicaoSenha)
+        .where(
+            RedefinicaoSenha.token_hash == _hash_token(dados.token),
+            RedefinicaoSenha.usado_em.is_(None),
+            RedefinicaoSenha.expira_em > agora,
+        )
+        .with_for_update()
+    )
+    if pedido is None:
+        raise invalido
+    usuario = db.get(Usuario, pedido.id_usuario)
+    if usuario is None or usuario.status != StatusUsuario.ativo:
+        raise invalido
+
+    usuario.senha_hash = hash_password(dados.nova_senha)
+    db.execute(  # este link e qualquer outro pendente do usuário deixam de valer
+        update(RedefinicaoSenha)
+        .where(RedefinicaoSenha.id_usuario == usuario.id_usuario, RedefinicaoSenha.usado_em.is_(None))
+        .values(usado_em=agora)
+    )
+    db.commit()
+    return MensagemResponse(mensagem="Senha alterada. Entre com a nova senha.")
