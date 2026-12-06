@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_perfis
 from app.core.security import hash_password
 from app.db.session import get_db
-from app.models.curriculo import Curso
+from app.models.curriculo import Curso, Departamento
 from app.models.pessoas import Aluno, Professor
 from app.models.rbac import Perfil
 from app.models.usuario import StatusUsuario, Usuario
@@ -95,6 +95,8 @@ def cadastrar_aluno(dados: AlunoCreate, db: Session = Depends(get_db)):
 def cadastrar_professor(dados: ProfessorCreate, db: Session = Depends(get_db)):
     perfil = _perfil_ou_400(db, "PROFESSOR")
     _checar_email_livre(db, dados.email)
+    if dados.id_departamento is not None and db.get(Departamento, dados.id_departamento) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Departamento não encontrado")
     if _existe(db, Professor.cpf, dados.cpf):
         raise HTTPException(status.HTTP_409_CONFLICT, "CPF já cadastrado")
 
@@ -109,6 +111,7 @@ def cadastrar_professor(dados: ProfessorCreate, db: Session = Depends(get_db)):
             nome_completo=dados.nome_completo,
             cpf=dados.cpf,
             titulacao=dados.titulacao,
+            id_departamento=dados.id_departamento,
         )
         db.add(professor)
         db.commit()

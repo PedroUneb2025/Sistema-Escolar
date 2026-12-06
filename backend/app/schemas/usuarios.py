@@ -41,6 +41,7 @@ class ProfessorCreate(_ContaBase):
     nome_completo: str = Field(min_length=3, max_length=150)
     cpf: str
     titulacao: str | None = Field(default=None, max_length=50)
+    id_departamento: int | None = None  # S5-12: departamento do professor (opcional)
 
     _cpf = field_validator("cpf", mode="before")(_normalizar_cpf)
 
