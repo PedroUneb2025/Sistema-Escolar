@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_perfis
 from app.db.session import get_db
+from app.models.curriculo import Departamento
 from app.models.pessoas import Professor
 from app.models.usuario import StatusUsuario, Usuario
 from app.schemas.professor import (
@@ -52,6 +53,7 @@ def _para_read(professor: Professor) -> ProfessorRead:
         email=professor.usuario.email,
         titulacao=professor.titulacao,
         status=professor.usuario.status.value,
+        id_departamento=professor.id_departamento,
     )
 
 
@@ -80,6 +82,8 @@ def _checar_duplicidade(db: Session, professor: Professor, campos: dict) -> None
 
 def _atualizar(db: Session, professor: Professor, campos: dict) -> ProfessorRead:
     _checar_duplicidade(db, professor, campos)
+    if campos.get("id_departamento") is not None and db.get(Departamento, campos["id_departamento"]) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Departamento não encontrado")
     for campo, valor in campos.items():
         if campo == "email":
             professor.usuario.email = valor  # o e-mail mora na conta (usuario)
@@ -117,6 +121,7 @@ def listar_professores(
             Usuario.email,
             Professor.titulacao,
             Usuario.status,
+            Professor.id_departamento,
         )
         .join(Usuario, Usuario.id_usuario == Professor.id_usuario)
         .order_by(Professor.nome_completo, Professor.id_professor)
@@ -145,6 +150,7 @@ def listar_professores(
             email=l.email,
             titulacao=l.titulacao,
             status=l.status.value,
+            id_departamento=l.id_departamento,
         )
         for l in db.execute(stmt).all()
     ]
@@ -158,7 +164,10 @@ def obter_professor(id_professor: int, db: Session = Depends(get_db)):
 @router.put("/{id_professor}", response_model=ProfessorRead, dependencies=[gestor])
 def substituir_professor(id_professor: int, dados: ProfessorUpdate, db: Session = Depends(get_db)):
     professor = _professor_ou_404(db, id_professor)
-    return _atualizar(db, professor, dados.model_dump())
+    campos = dados.model_dump()
+    if "id_departamento" not in dados.model_fields_set:
+        campos.pop("id_departamento")  # PUT antigo não conhece o campo: não apaga o departamento
+    return _atualizar(db, professor, campos)
 
 
 @router.patch("/{id_professor}", response_model=ProfessorRead, dependencies=[gestor])
