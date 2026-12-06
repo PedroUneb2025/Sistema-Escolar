@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -47,9 +47,7 @@ def listar_periodos(db: Session = Depends(get_db)):
 @router.post("/periodos", response_model=PeriodoRead, status_code=status.HTTP_201_CREATED,
              dependencies=[escrita])
 def criar_periodo(dados: PeriodoWrite, db: Session = Depends(get_db)):
-    if dados.dataFim < dados.dataInicio:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
-                            "A data final não pode ser anterior à data inicial.")
+    _validar_datas(dados.dataInicio, dados.dataFim)
     if db.scalar(select(PeriodoLetivo.id_periodo).where(PeriodoLetivo.codigo == dados.codigo)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Período letivo já cadastrado")
     if dados.atual:
@@ -61,6 +59,65 @@ def criar_periodo(dados: PeriodoWrite, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(periodo)
     return _periodo_read(periodo)
+
+
+def _periodo_ou_404(db: Session, id_periodo: int) -> PeriodoLetivo:
+    periodo = db.get(PeriodoLetivo, id_periodo)
+    if periodo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Período letivo não encontrado")
+    return periodo
+
+
+def _validar_datas(inicio, fim) -> None:
+    if fim <= inicio:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "A data final deve ser posterior à data inicial.")
+
+
+@router.get("/periodos/{id_periodo}", response_model=PeriodoRead, dependencies=[leitura])
+def obter_periodo(id_periodo: int, db: Session = Depends(get_db)):
+    return _periodo_read(_periodo_ou_404(db, id_periodo))
+
+
+@router.put("/periodos/{id_periodo}", response_model=PeriodoRead, dependencies=[escrita])
+def editar_periodo(id_periodo: int, dados: PeriodoWrite, db: Session = Depends(get_db)):
+    periodo = _periodo_ou_404(db, id_periodo)
+    _validar_datas(dados.dataInicio, dados.dataFim)
+    outro = db.scalar(select(PeriodoLetivo.id_periodo).where(
+        PeriodoLetivo.codigo == dados.codigo, PeriodoLetivo.id_periodo != id_periodo))
+    if outro is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Período letivo já cadastrado")
+    if dados.codigo != periodo.codigo:
+        # turma.semestre_letivo guarda o mesmo texto do código: trocar deixaria as matérias soltas.
+        materias = db.scalar(select(func.count()).select_from(Turma)
+                             .where(Turma.semestre_letivo == periodo.codigo))
+        if materias:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Não é possível trocar o código: há {materias} matéria(s) neste período.")
+    if dados.atual:
+        db.execute(update(PeriodoLetivo).where(PeriodoLetivo.id_periodo != id_periodo).values(atual=False))
+    periodo.codigo = dados.codigo
+    periodo.data_inicio = dados.dataInicio
+    periodo.data_fim = dados.dataFim
+    periodo.atual = dados.atual
+    db.commit()
+    db.refresh(periodo)
+    return _periodo_read(periodo)
+
+
+@router.delete("/periodos/{id_periodo}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[escrita])
+def excluir_periodo(id_periodo: int, db: Session = Depends(get_db)):
+    periodo = _periodo_ou_404(db, id_periodo)
+    ofertas = db.scalar(select(func.count()).select_from(OfertaCurso).where(OfertaCurso.id_periodo == id_periodo))
+    materias = db.scalar(select(func.count()).select_from(Turma).where(Turma.semestre_letivo == periodo.codigo))
+    if ofertas or materias:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Não é possível excluir: o período tem {ofertas} oferta(s) e {materias} matéria(s).")
+    db.delete(periodo)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ------------------------------- ofertas -------------------------------
@@ -133,6 +190,19 @@ def criar_oferta(dados: OfertaWrite, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Esse curso já tem oferta neste período")
     db.refresh(oferta)
     return _oferta_read(oferta, 0)
+
+
+@router.delete("/ofertas/{id_oferta}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[escrita])
+def excluir_oferta(id_oferta: int, db: Session = Depends(get_db)):
+    oferta = _oferta_ou_404(db, id_oferta)
+    materias = db.scalar(select(func.count()).select_from(Turma).where(Turma.id_oferta == id_oferta))
+    if materias:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Não é possível excluir: a oferta tem {materias} matéria(s). Cancele ou mude as matérias antes.")
+    db.delete(oferta)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/ofertas/{id_oferta}/professores", response_model=list[ProfessorDaOferta],
