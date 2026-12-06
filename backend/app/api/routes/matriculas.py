@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.api.deps import require_perfis
 from app.db.session import get_db
@@ -9,9 +9,10 @@ from app.models.curriculo import Disciplina
 from app.models.pessoas import Aluno, Professor
 from app.models.prerequisito import DisciplinaPrerequisito
 from app.models.sala import Sala
-from app.models.turma import MatriculaTurma, SituacaoMatricula, StatusTurma, Turma
+from app.models.turma import MatriculaTurma, SituacaoMatricula, StatusTurma, Turma, TurmaHorario
 from app.models.usuario import Usuario
-from app.schemas.matricula import MatriculaCreate, MatriculaDetalhe, MatriculaRead
+from app.schemas.matricula import EncontroMatricula, MatriculaCreate, MatriculaDetalhe, MatriculaRead
+from app.services.notas_regras import situacao_sugerida
 
 router = APIRouter(prefix="/matriculas", tags=["matriculas"])
 
@@ -129,18 +130,30 @@ def criar_matricula(
         )
 
     # --- 6. Conflito de horário do próprio aluno ---
+    # Confere TODOS os encontros da turma contra os das turmas em que o aluno já está.
     # Dois horários se sobrepõem quando cada um começa antes do outro terminar
     # (então 08-10 e 10-12 NÃO conflitam).
+    ja_cursa = aliased(TurmaHorario)
+    desta_turma = aliased(TurmaHorario)
     conflito = db.execute(
         select(Turma.codigo_turma)
-        .join(MatriculaTurma, MatriculaTurma.id_turma == Turma.id_turma)
+        .select_from(MatriculaTurma)
+        .join(Turma, Turma.id_turma == MatriculaTurma.id_turma)
+        .join(ja_cursa, ja_cursa.id_turma == Turma.id_turma)
+        .join(
+            desta_turma,
+            and_(
+                desta_turma.id_turma == turma.id_turma,
+                desta_turma.dia_semana == ja_cursa.dia_semana,
+                ja_cursa.hora_inicio < desta_turma.hora_fim,
+                ja_cursa.hora_fim > desta_turma.hora_inicio,
+            ),
+        )
         .where(
             MatriculaTurma.id_aluno == aluno.id_aluno,
             MatriculaTurma.situacao == SituacaoMatricula.matriculado,
             Turma.semestre_letivo == turma.semestre_letivo,
-            Turma.dia_semana == turma.dia_semana,
-            Turma.hora_inicio < turma.hora_fim,
-            Turma.hora_fim > turma.hora_inicio,
+            Turma.id_turma != turma.id_turma,
         )
     ).first()
     if conflito is not None:
@@ -182,10 +195,8 @@ def minhas_matriculas(
             Disciplina.codigo.label("disciplina_codigo"),
             Disciplina.nome.label("disciplina_nome"),
             Professor.nome_completo.label("professor_nome"),
-            Sala.codigo.label("sala_codigo"),
-            Turma.dia_semana,
-            Turma.hora_inicio,
-            Turma.hora_fim,
+            MatriculaTurma.nota_1,
+            MatriculaTurma.nota_2,
             MatriculaTurma.nota_final,
             MatriculaTurma.frequencia,
             MatriculaTurma.situacao,
@@ -193,9 +204,52 @@ def minhas_matriculas(
         .join(Turma, Turma.id_turma == MatriculaTurma.id_turma)
         .join(Disciplina, Disciplina.id_disciplina == Turma.id_disciplina)
         .join(Professor, Professor.id_professor == Turma.id_professor)
-        .join(Sala, Sala.id_sala == Turma.id_sala)
         .where(MatriculaTurma.id_aluno == aluno.id_aluno)
-        .order_by(Turma.semestre_letivo.desc(), Turma.dia_semana, Turma.hora_inicio)
+        .order_by(Turma.semestre_letivo.desc(), Turma.codigo_turma)
     ).all()
 
-    return [MatriculaDetalhe(**linha._mapping) for linha in linhas]
+    # Todos os encontros de todas as turmas do aluno, numa consulta só.
+    encontros: dict[int, list[EncontroMatricula]] = {l.id_turma: [] for l in linhas}
+    if encontros:
+        for e in db.execute(
+            select(TurmaHorario.id_turma, TurmaHorario.dia_semana, TurmaHorario.hora_inicio,
+                   TurmaHorario.hora_fim, Sala.codigo.label("sala_codigo"))
+            .join(Sala, Sala.id_sala == TurmaHorario.id_sala)
+            .where(TurmaHorario.id_turma.in_(list(encontros)))
+            .order_by(TurmaHorario.id_turma_horario)
+        ).all():
+            encontros[e.id_turma].append(EncontroMatricula(
+                dia_semana=e.dia_semana, hora_inicio=e.hora_inicio, hora_fim=e.hora_fim,
+                sala_codigo=e.sala_codigo,
+            ))
+
+    detalhes = []
+    for linha in linhas:
+        lista = encontros[linha.id_turma]
+        primeiro = lista[0] if lista else None
+        nota_final = float(linha.nota_final) if linha.nota_final is not None else None
+        frequencia = float(linha.frequencia) if linha.frequencia is not None else None
+        detalhes.append(MatriculaDetalhe(
+            id_matricula_turma=linha.id_matricula_turma,
+            id_turma=linha.id_turma,
+            codigo_turma=linha.codigo_turma,
+            semestre_letivo=linha.semestre_letivo,
+            disciplina_codigo=linha.disciplina_codigo,
+            disciplina_nome=linha.disciplina_nome,
+            professor_nome=linha.professor_nome,
+            encontros=lista,
+            sala_codigo=primeiro.sala_codigo if primeiro else None,
+            dia_semana=primeiro.dia_semana if primeiro else None,
+            hora_inicio=primeiro.hora_inicio if primeiro else None,
+            hora_fim=primeiro.hora_fim if primeiro else None,
+            nota_1=float(linha.nota_1) if linha.nota_1 is not None else None,
+            nota_2=float(linha.nota_2) if linha.nota_2 is not None else None,
+            nota_final=nota_final,
+            frequencia=frequencia,
+            situacao=linha.situacao,
+            situacao_prevista=(
+                situacao_sugerida(nota_final, frequencia)
+                if linha.situacao == SituacaoMatricula.matriculado else None
+            ),
+        ))
+    return detalhes

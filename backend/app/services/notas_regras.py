@@ -1,17 +1,47 @@
-"""Regras de notas, frequência e resumo da turma (T4), sem banco.
+"""Regras de notas, frequência, situação e resumo da turma, sem banco.
 
-Atenção: o nome da situação "trancada" depende do enum real do projeto
-(SituacaoMatricula). Ajuste SITUACAO_TRANCADA quando abrir o model.
+Regra de aprovação (task "Registrar notas e média final"):
+- aprovado: média >= 7,0 E frequência >= 75%;
+- reprovado por falta: frequência < 75% (mesmo se a nota também falhar);
+- reprovado por nota: frequência ok, média < 7,0.
 """
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable, Optional
 
 from app.services.turma_regras import RegraTurmaError
 
-# Regra de aprovação SUGERIDA no docx; precisa ser confirmada com o time/professor.
 MEDIA_MINIMA_APROVACAO = 7.0
 FREQUENCIA_MINIMA_APROVACAO = 75.0
-SITUACAO_TRANCADA = "trancado"  # AJUSTAR ao enum real
+SITUACAO_TRANCADA = "trancado"
+STATUS_TURMA_SEM_EDICAO = ("encerrada", "cancelada")
 PERFIS_LANCAM_NOTA = ("SECRETARIA", "ADMIN")
+
+
+def arredondar(valor: float, casas: int = 2) -> float:
+    """Arredonda meio para cima (7,125 -> 7,13), como o professor faria na mão."""
+    quantum = Decimal(1).scaleb(-casas)
+    return float(Decimal(str(valor)).quantize(quantum, rounding=ROUND_HALF_UP))
+
+
+def validar_notas(nota_1: Optional[float], nota_2: Optional[float]) -> None:
+    for nome, nota in (("nota_1", nota_1), ("nota_2", nota_2)):
+        if nota is not None and not (0 <= nota <= 10):
+            raise RegraTurmaError(f"A {nome} deve estar entre 0 e 10.", 422)
+
+
+def calcular_media(nota_1: Optional[float], nota_2: Optional[float]) -> Optional[float]:
+    """Média das notas LANÇADAS (uma só nota já vale como média); None se nenhuma."""
+    lancadas = [n for n in (nota_1, nota_2) if n is not None]
+    if not lancadas:
+        return None
+    return arredondar(sum(lancadas) / len(lancadas))
+
+
+def validar_turma_editavel(status_turma: str) -> None:
+    """Turma encerrada (ou cancelada) não aceita mais chamada nem notas (409)."""
+    if status_turma in STATUS_TURMA_SEM_EDICAO:
+        raise RegraTurmaError(
+            f"A turma está {status_turma}: chamada e notas não podem mais ser alteradas.", 409)
 
 
 def validar_nota_frequencia(nota_final: Optional[float],
@@ -37,22 +67,41 @@ def pode_lancar_nota(perfis: Iterable[str], eh_professor_da_turma: bool) -> bool
     return eh_professor_da_turma or bool(p & set(PERFIS_LANCAM_NOTA))
 
 
-def exigir_permissao_nota(perfis: Iterable[str], eh_professor_da_turma: bool) -> None:
+def exigir_permissao_turma(perfis: Iterable[str], eh_professor_da_turma: bool, acao: str) -> None:
+    """403 para quem não é o professor da turma, SECRETARIA ou ADMIN (professor de outra turma)."""
     if not pode_lancar_nota(perfis, eh_professor_da_turma):
-        raise RegraTurmaError("Você não tem permissão para lançar notas nesta turma.", 403)
+        raise RegraTurmaError(f"Você não tem permissão para {acao} nesta turma.", 403)
+
+
+def exigir_permissao_nota(perfis: Iterable[str], eh_professor_da_turma: bool) -> None:
+    exigir_permissao_turma(perfis, eh_professor_da_turma, "lançar notas")
 
 
 def situacao_sugerida(nota_final: Optional[float],
                       frequencia: Optional[float]) -> Optional[str]:
-    """'aprovado' / 'reprovado', ou None se faltar nota ou frequência.
+    """'aprovado', 'reprovado_falta' ou 'reprovado_nota'; None se faltar dado.
 
-    Apenas calcula; NÃO grava (o fechamento de diário é da Sprint 4, RF05).
+    Se nota e frequência falham ao mesmo tempo, vale a falta. Só calcula; quem
+    grava a situação é o encerramento da turma (POST /turmas/{id}/encerrar).
     """
     if nota_final is None or frequencia is None:
         return None
-    ok = (nota_final >= MEDIA_MINIMA_APROVACAO
-          and frequencia >= FREQUENCIA_MINIMA_APROVACAO)
-    return "aprovado" if ok else "reprovado"
+    if frequencia < FREQUENCIA_MINIMA_APROVACAO:
+        return "reprovado_falta"
+    if nota_final < MEDIA_MINIMA_APROVACAO:
+        return "reprovado_nota"
+    return "aprovado"
+
+
+def matriculas_pendentes(matriculas: Iterable[dict]) -> list[dict]:
+    """Matrículas em curso (situação 'matriculado') a que falta nota final ou frequência.
+
+    Cada item: {'id', 'nota_final', 'frequencia', 'situacao'}. Quem já tem outra
+    situação (aprovado, trancado...) não entra no encerramento.
+    """
+    return [m for m in matriculas
+            if m.get("situacao") == "matriculado"
+            and (m.get("nota_final") is None or m.get("frequencia") is None)]
 
 
 def resumo_turma(matriculas: Iterable[dict]) -> dict:
@@ -61,11 +110,17 @@ def resumo_turma(matriculas: Iterable[dict]) -> dict:
     notas = [m["nota_final"] for m in itens if m.get("nota_final") is not None]
     freqs = [m["frequencia"] for m in itens if m.get("frequencia") is not None]
     contagem: dict = {}
+    previsao = {"aprovado": 0, "reprovado_nota": 0, "reprovado_falta": 0, "indefinida": 0}
     for m in itens:
         contagem[m["situacao"]] = contagem.get(m["situacao"], 0) + 1
+        if m["situacao"] == "matriculado":
+            prevista = situacao_sugerida(m.get("nota_final"), m.get("frequencia"))
+            previsao[prevista or "indefinida"] += 1
     return {
         "totalAlunos": len(itens),
         "mediaNotas": round(sum(notas) / len(notas), 2) if notas else None,
         "frequenciaMedia": round(sum(freqs) / len(freqs), 2) if freqs else None,
         "contagemPorSituacao": contagem,
+        # Só quem ainda está cursando; "indefinida" = falta nota ou frequência.
+        "situacaoPrevista": previsao,
     }

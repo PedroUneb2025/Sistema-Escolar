@@ -44,8 +44,10 @@ def test_permissoes():
 
 def test_situacao_sugerida():
     assert n.situacao_sugerida(7.0, 75) == "aprovado"
-    assert n.situacao_sugerida(6.9, 90) == "reprovado"
-    assert n.situacao_sugerida(8, 74.9) == "reprovado"
+    assert n.situacao_sugerida(6.9, 90) == "reprovado_nota"
+    assert n.situacao_sugerida(8, 74.9) == "reprovado_falta"
+    # Nota e frequência falham juntas: vale a falta.
+    assert n.situacao_sugerida(3, 50) == "reprovado_falta"
     assert n.situacao_sugerida(None, 90) is None
     assert n.situacao_sugerida(8, None) is None
 
@@ -57,7 +59,9 @@ def test_resumo():
         {"nota_final": None, "frequencia": None, "situacao": "trancado"},
     ])
     assert r == {"totalAlunos": 3, "mediaNotas": 7.0, "frequenciaMedia": 80.0,
-                 "contagemPorSituacao": {"matriculado": 2, "trancado": 1}}
+                 "contagemPorSituacao": {"matriculado": 2, "trancado": 1},
+                 "situacaoPrevista": {"aprovado": 1, "reprovado_nota": 0,
+                                      "reprovado_falta": 1, "indefinida": 0}}
 
 
 def test_resumo_vazio():

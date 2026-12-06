@@ -23,6 +23,15 @@ class MatriculaRead(BaseModel):
     situacao: SituacaoMatricula
 
 
+class EncontroMatricula(BaseModel):
+    """Um encontro semanal da turma em que o aluno está matriculado."""
+
+    dia_semana: DiaSemana
+    hora_inicio: time
+    hora_fim: time
+    sala_codigo: str
+
+
 class MatriculaDetalhe(BaseModel):
     """Uma matrícula do aluno já com os dados da turma (para o painel de consulta)."""
 
@@ -33,10 +42,16 @@ class MatriculaDetalhe(BaseModel):
     disciplina_codigo: str
     disciplina_nome: str
     professor_nome: str
-    sala_codigo: str
-    dia_semana: DiaSemana
-    hora_inicio: time
-    hora_fim: time
+    # Todos os encontros da turma. Os 4 campos abaixo repetem o 1º (contrato antigo).
+    encontros: list[EncontroMatricula] = []
+    sala_codigo: str | None = None
+    dia_semana: DiaSemana | None = None
+    hora_inicio: time | None = None
+    hora_fim: time | None = None
+    nota_1: float | None = None
+    nota_2: float | None = None
     nota_final: float | None
     frequencia: float | None
     situacao: SituacaoMatricula
+    # O que a regra indica hoje (só enquanto cursando): aprovado, reprovado_nota ou reprovado_falta.
+    situacao_prevista: str | None = None

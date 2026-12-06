@@ -16,16 +16,16 @@ def test_turma_aberta_aceita_matricula(client, db_session):
     assert resp.status_code == 201
 
 
-def test_turma_fechada_bloqueia_matricula(client, db_session):
+def test_turma_em_andamento_bloqueia_matricula(client, db_session):
     _aluno(db_session, 1)
     turma = _turma(db_session, _professor(db_session, 1), "T1")
-    _definir_status(db_session, turma, StatusTurma.fechada)
+    _definir_status(db_session, turma, StatusTurma.em_andamento)
 
     resp = client.post("/matriculas", json={"id_turma": turma.id_turma}, headers=_headers(client, "aluno1@sga.edu"))
 
     assert resp.status_code == 409
     assert "não está aberta" in resp.json()["detail"]
-    assert "fechada" in resp.json()["detail"]
+    assert "em andamento" in resp.json()["detail"]
 
 
 def test_turma_cancelada_bloqueia_matricula(client, db_session):
@@ -57,7 +57,7 @@ def test_secretaria_tambem_nao_matricula_em_turma_cancelada(client, db_session):
 def test_matricula_bloqueada_nao_grava_nada(client, db_session):
     _aluno(db_session, 1)
     turma = _turma(db_session, _professor(db_session, 1), "T1")
-    _definir_status(db_session, turma, StatusTurma.fechada)
+    _definir_status(db_session, turma, StatusTurma.em_andamento)
 
     client.post("/matriculas", json={"id_turma": turma.id_turma}, headers=_headers(client, "aluno1@sga.edu"))
 
@@ -69,7 +69,7 @@ def test_reabrir_a_turma_libera_a_matricula(client, db_session):
     _aluno(db_session, 1)
     turma = _turma(db_session, _professor(db_session, 1), "T1")
     h = _headers(client, "aluno1@sga.edu")
-    _definir_status(db_session, turma, StatusTurma.fechada)
+    _definir_status(db_session, turma, StatusTurma.em_andamento)
     assert client.post("/matriculas", json={"id_turma": turma.id_turma}, headers=h).status_code == 409
 
     _definir_status(db_session, turma, StatusTurma.aberta)

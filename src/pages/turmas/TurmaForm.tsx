@@ -19,8 +19,10 @@ const DIAS_SEMANA: DiaSemana[] = [
 ];
 
 const STATUS_OPCOES: { valor: StatusTurma; label: string }[] = [
+  { valor: 'planejada', label: 'Planejada (ainda não aberta para matrícula)' },
   { valor: 'aberta', label: 'Aberta (inscrições ativas)' },
-  { valor: 'fechada', label: 'Fechada (vagas preenchidas)' },
+  { valor: 'em andamento', label: 'Em andamento (matrícula encerrada, aulas em curso)' },
+  { valor: 'encerrada', label: 'Encerrada (use o botão de encerrar a turma)' },
   { valor: 'cancelada', label: 'Cancelada' },
 ];
 

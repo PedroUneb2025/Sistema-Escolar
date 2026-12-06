@@ -16,7 +16,8 @@ py -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env               # e troque a SECRET_KEY
 
-alembic stamp head
+alembic stamp a1c3d5e7f901           # o script do DBA já tem turma.status, mas ainda não tem as ofertas
+alembic upgrade head                 # aplica a migration das ofertas, encontros e chamada
 py -m app.seed                       # perfis e usuário admin
 py -m app.seed_demo                  # contas de teste (NUNCA em produção)
 uvicorn app.main:app --reload
@@ -24,7 +25,9 @@ uvicorn app.main:app --reload
 
 Documentação interativa: http://localhost:8000/docs
 
-**Um único script cria o banco inteiro** (`dp_new_schema_full.sql`, do DBA). Em um banco novo, **não** aplique
+**Um único script cria o banco inteiro** (`dp_new_schema_full.sql`, do DBA). Enquanto ele não for atualizado
+para o desenho novo (`turma_horario`, `oferta_curso`...), **não use `alembic stamp head`**: isso marcaria como
+aplicada uma migration que não rodou. Use `stamp a1c3d5e7f901` e depois `upgrade head`, como acima. Em um banco novo, **não** aplique
 `db_schema_dba.sql`, `drop_triggers.sql` nem `sprint3_dba_incremental.sql`: são o histórico das sprints
 anteriores e não criam a coluna `status` da turma. Sem essa coluna, `GET /turmas` quebra.
 
@@ -32,8 +35,21 @@ anteriores e não criam a coluna `status` da turma. Sem essa coluna, `GET /turma
 
 ```powershell
 alembic current                      # se não mostrar nada, rode antes: alembic stamp e56c53147d20
-alembic upgrade head                 # cria a coluna turma.status
+alembic upgrade head                 # cria turma.status e, depois, aplica a migration das ofertas
 ```
+
+**Migration `b2d4f6a8c012` (ofertas, vários encontros, chamada, auditoria).** FAÇA BACKUP antes. Ela:
+
+- copia o dia, horário e sala de cada turma para `turma_horario` (um encontro por turma) e **só então** apaga
+  essas colunas de `turma`, então as turmas antigas continuam com o mesmo horário;
+- troca o status `fechada` por `em andamento` e passa o ENUM para `planejada, aberta, em andamento,
+  encerrada, cancelada`;
+- cria `departamento`, `periodo_letivo`, `oferta_curso`, `turma_horario`, `frequencia_aula`, `log_auditoria`
+  e as colunas novas (`nota_1`, `nota_2`, `carga_horaria` da disciplina, `natureza` etc.);
+- é idempotente: pula o que o DBA já tiver criado à mão. Se o DBA aplicou o `db_schema_dba.sql` inteiro,
+  use `alembic stamp head` em vez de `upgrade`.
+
+O `downgrade` volta ao desenho antigo, mas perde os encontros além do primeiro, as notas 1 e 2, a chamada e o log.
 
 As triggers de "matriz ativa" foram removidas de propósito: o MySQL não permite que uma trigger altere a
 própria tabela que a disparou (erro 1442). A regra "só uma matriz curricular ativa por curso" é garantida
@@ -50,7 +66,7 @@ O `Dockerfile` roda a API na porta definida pela hospedagem (variável `PORT`). 
 | `CORS_ORIGINS` | `["https://pedrouneb2025.github.io"]` (só a origem, sem caminho) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` |
 
-No primeiro deploy: aplicar `dp_new_schema_full.sql` no banco, `alembic stamp head` e `py -m app.seed`
+No primeiro deploy: aplicar `dp_new_schema_full.sql` no banco, `alembic stamp a1c3d5e7f901`, `alembic upgrade head` e `py -m app.seed`
 (**troque a senha do admin**). Não rode `seed_demo` em produção sem trocar a senha de demonstração.
 
 ## Contas de demonstração (`app.seed_demo`)
@@ -116,10 +132,17 @@ Leitura de currículo e pré-requisitos: qualquer usuário autenticado.
 | `POST /usuarios/funcionarios` | ADMIN | secretaria, coordenação, financeiro ou admin |
 | `GET/POST /salas`, `GET/PUT/DELETE /salas/{id}` | leitura: logado · escrita: SECRETARIA, COORDENACAO, ADMIN | salas |
 | `GET /professores` | SECRETARIA, COORDENACAO, ADMIN | lista de professores (para os campos de seleção) |
-| `GET/POST /turmas`, `GET/PUT/DELETE /turmas/{id}` | leitura: logado · escrita: SECRETARIA, COORDENACAO, ADMIN | turmas, com validação de conflito de horário (sala e professor) |
+| `GET/POST /turmas`, `GET/PUT/DELETE /turmas/{id}` | leitura: logado · escrita: SECRETARIA, COORDENACAO, ADMIN | matérias ofertadas (turmas), com conflito de professor e sala em todos os encontros. **O aluno só enxerga as abertas** (`?paraMatricula=true` faz o mesmo para a secretaria) |
+| `PATCH /turmas/{id}/status` | SECRETARIA, COORDENACAO, ADMIN | abre, inicia ou cancela a matéria (ver "Status da matéria") |
+| `POST /turmas/{id}/encontros`, `DELETE /turmas/{id}/encontros/{id_encontro}` | SECRETARIA, COORDENACAO, ADMIN | acrescenta ou remove encontros semanais (dia, início, fim, sala) |
 | `GET /turmas/{id}/vagas` | logado | vagas totais, ocupadas e disponíveis |
-| `PATCH /turmas/{id}/matriculas/{id_matricula}` | PROFESSOR (da turma), SECRETARIA, ADMIN | lança `nota_final` e `frequencia` |
-| `GET /turmas/{id}/resumo` | PROFESSOR (da turma), SECRETARIA, ADMIN | média das notas, frequência média e contagem por situação |
+| `GET/POST /periodos`, `GET/POST /ofertas`, `GET /ofertas/{id}` | leitura: logado · escrita: SECRETARIA, COORDENACAO, ADMIN | período letivo e oferta do curso no período |
+| `GET /ofertas/{id}/grade` | logado | grade semanal da oferta, com choques, buracos e alertas |
+| `GET /ofertas/{id}/professores` | logado | professores do departamento do curso; `?incluirOutros=true` traz os de outros |
+| `PATCH /turmas/{id}/matriculas/{id_matricula}` | PROFESSOR (da turma), SECRETARIA, ADMIN | lança `nota_1`, `nota_2` (a nota final vira a média) e `frequencia`; o `nota_final` direto ainda vale |
+| `GET /turmas/{id}/resumo` | PROFESSOR (da turma), SECRETARIA, ADMIN | média das notas, frequência média, contagem por situação e situação prevista |
+| `GET/PUT /turmas/{id}/chamadas/{aaaa-mm-dd}` | PROFESSOR (da turma), SECRETARIA, ADMIN | chamada do dia (faltas, justificativa, conteúdo) e recálculo da frequência |
+| `POST /turmas/{id}/encerrar` | PROFESSOR (da turma), SECRETARIA, ADMIN | encerra a turma, grava a situação de cada aluno e registra no log de auditoria |
 
 Erros: `401` sem token ou token inválido · `403` sem permissão · `404` não encontrado · `409` conflito
 (duplicado, sem vaga, pré-requisito, horário) · `422` dados inválidos. A mensagem fica em `detail`.
@@ -174,19 +197,58 @@ Para conferir: erre a senha 5 vezes seguidas **de fora da rede, pelo endereço d
 linha `login bloqueado: ip=...` mostra o IP que o contador usou. Se aparecer `127.0.0.1` (ou o IP do próprio túnel),
 a configuração acima está faltando.
 
+## Status da matéria (turma)
+
+`planejada → aberta → em andamento → encerrada`. **`cancelada` vale a partir de qualquer uma** e é final.
+
+- Só `aberta` aceita matrícula; a matrícula online (aluno) só lista as abertas.
+- **Só abre com professor, horário e sala** (pelo menos um encontro, todos com sala). Senão, 409.
+- `encerrada` só se alcança por `POST /turmas/{id}/encerrar`, que apura os alunos. Pelo `PATCH .../status` ou pelo
+  `PUT`, tentar encerrar retorna 409.
+- O nome antigo `fechada` ainda é aceito na entrada e vira `em andamento`.
+- Nova matéria sem `idOferta` nasce `aberta` (contrato antigo); com `idOferta`, nasce `planejada`.
+
+## Grade, choques e alertas
+
+A matéria entra na grade pela oferta: `POST /turmas` com `idOferta`, `semestreCurso`, `identificador` (a "turma",
+ex.: "A"), `natureza` (`obrigatoria` ou `optativa`) e `encontros`. O semestre letivo vem do período da oferta.
+Antes de salvar:
+
+- **Professor e sala** (qualquer curso ou departamento, no mesmo período letivo, em **todos** os encontros):
+  conflito retorna 409 com a **matéria** em conflito na mensagem. Matéria cancelada não conta.
+- **Grade**: duas matérias **obrigatórias** do mesmo semestre do curso e turma no mesmo horário retornam 409.
+  Se uma das duas for **optativa**, salva e devolve o aviso em `alertas`.
+- **Lotação** (aviso, não bloqueia): sala com capacidade menor que as vagas. A grade também avisa turma lotada
+  e "quase lotada" (a partir de 90% das vagas).
+- **Buraco** na grade: intervalo livre de 1 h ou mais entre aulas do mesmo semestre/turma no mesmo dia.
+
+## Notas, chamada e encerramento
+
+- `nota_1` e `nota_2` de 0 a 10; `nota_final` = média das notas lançadas (meio arredonda para cima, 7,125 → 7,13).
+- **Situação prevista**: `aprovado` com média ≥ 7,0 **e** frequência ≥ 75%; senão `reprovado_falta` ou
+  `reprovado_nota` (se os dois falham, vale a falta). Aparece no resumo e no painel do aluno.
+- **Chamada**: frequência = 100 × (1 − faltas ÷ carga horária da disciplina). Repetir a data edita, não duplica;
+  data futura retorna 422 (a data de hoje é a de Brasília). **Sem carga horária** a disciplina não calcula: as
+  faltas são salvas e a resposta traz `aviso` para a tela mostrar. Professor de outra turma recebe 403.
+- **Encerrar a turma**: só turma `em andamento`, e só se todo aluno em curso tiver nota final e frequência (senão 409
+  listando quem falta). Grava `aprovado`/`reprovado_nota`/`reprovado_falta` (trancado fica como está), muda a turma
+  para `encerrada` e registra em `log_auditoria` quem encerrou e quando. Depois disso, chamada e notas dão 409.
+
 ## Decisões importantes
 
 - **Não existe cadastro público.** As contas são criadas pela secretaria ou pelo admin.
 - **Só `situacao = 'matriculado'` ocupa vaga** (mesma regra da consulta do DBA).
 - **O MySQL roda em `READ COMMITTED`** (`app/db/session.py`). Sem isso, a matrícula na última vaga
   podia ser dada a duas pessoas ou gerar deadlock. Não remova sem rodar `scripts/verificar_corrida_vagas.py`.
-- **Só turma com status `aberta` aceita matrícula** (fechada ou cancelada retorna 409), para o aluno e para a secretaria.
+- **Só turma com status `aberta` aceita matrícula** (qualquer outro status retorna 409), para o aluno e para a secretaria.
 - **Pré-requisito cumprido** = ter sido `aprovado` em qualquer turma da disciplina.
-- O banco guarda só `nota_final` (não existe nota por avaliação).
+- O dia, o horário e a sala da turma ficam em `turma_horario` (um ou mais encontros), não mais em `turma`.
 
 ## Pendências
 
 - Consulta individual, edição e inativação de aluno e de professor (hoje só existem cadastro e listagem).
-- Lista de presença aula a aula: o banco só tem a frequência consolidada. Depende de tabelas novas.
-- Regra de aprovação (nota e frequência mínimas), ainda não definida.
+- `nota_3` existe no schema do DBA, mas a regra (média de `nota_1` e `nota_2`) não a usa.
+- Regra de aprovação (7,0 e 75%) é a do Jira; confirmar com a coordenação se ela vale para todos os cursos.
+- Telas do front: grade semanal visual (consome `GET /ofertas/{id}/grade`), tela de chamada (usa `aviso` quando a
+  disciplina não tem carga horária) e o botão de encerrar a turma ainda não existem.
 - Publicação do backend e do banco (ver "Publicação").

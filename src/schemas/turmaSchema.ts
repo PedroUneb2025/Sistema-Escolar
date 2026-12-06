@@ -11,8 +11,10 @@ const diasValidos: [DiaSemana, ...DiaSemana[]] = [
 ];
 
 const statusValidos: [StatusTurma, ...StatusTurma[]] = [
+  'planejada',
   'aberta',
-  'fechada',
+  'em andamento',
+  'encerrada',
   'cancelada',
 ];
 

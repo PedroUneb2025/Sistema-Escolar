@@ -32,7 +32,7 @@ def minhas_turmas(
     """
     itens = []
     for m in minhas_matriculas(usuario=usuario, db=db):
-        dia, numero = DIAS[m.dia_semana]
+        salas = list(dict.fromkeys(e.sala_codigo for e in m.encontros))
         itens.append(
             ItemConsultaAcademica(
                 idMatricula=m.id_matricula_turma,
@@ -41,19 +41,24 @@ def minhas_turmas(
                 disciplinaNome=m.disciplina_nome,
                 professorNome=m.professor_nome,
                 semestre=m.semestre_letivo,
-                sala=m.sala_codigo,
+                sala=", ".join(salas),
+                nota1=m.nota_1,
+                nota2=m.nota_2,
                 notaFinal=m.nota_final,
                 frequencia=m.frequencia,
                 situacao=m.situacao,
+                situacaoPrevista=m.situacao_prevista,
+                # Todos os encontros da turma, não só o primeiro.
                 horarios=[
                     HorarioAula(
-                        diaSemana=dia,
-                        diaSemanaNumero=numero,
-                        horarioInicio=m.hora_inicio.strftime("%H:%M"),
-                        horarioFim=m.hora_fim.strftime("%H:%M"),
-                        sala=m.sala_codigo,
+                        diaSemana=DIAS[e.dia_semana][0],
+                        diaSemanaNumero=DIAS[e.dia_semana][1],
+                        horarioInicio=e.hora_inicio.strftime("%H:%M"),
+                        horarioFim=e.hora_fim.strftime("%H:%M"),
+                        sala=e.sala_codigo,
                         codigoTurma=m.codigo_turma,
                     )
+                    for e in m.encontros
                 ],
             )
         )

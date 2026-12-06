@@ -6,7 +6,7 @@ from app.api.deps import get_current_user, require_perfis
 from app.db.session import get_db
 from app.models.pessoas import Professor
 from app.models.sala import Sala
-from app.models.turma import Turma
+from app.models.turma import TurmaHorario
 from app.schemas.sala import ProfessorResumo, SalaCreate, SalaRead, SalaUpdate
 from app.services.sala_regras import validar_exclusao_sala, validar_sala
 from app.services.turma_regras import RegraTurmaError
@@ -95,7 +95,8 @@ def editar_sala(id_sala: int, dados: SalaUpdate, db: Session = Depends(get_db)):
 @router.delete("/{id_sala}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[escrita])
 def excluir_sala(id_sala: int, db: Session = Depends(get_db)):
     sala = _sala_ou_404(db, id_sala)
-    total = db.scalar(select(func.count()).select_from(Turma).where(Turma.id_sala == id_sala))
+    # A sala está em uso se algum encontro de turma (de qualquer período) a usa.
+    total = db.scalar(select(func.count()).select_from(TurmaHorario).where(TurmaHorario.id_sala == id_sala))
     try:
         validar_exclusao_sala(total)
     except RegraTurmaError as e:
