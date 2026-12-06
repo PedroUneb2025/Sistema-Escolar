@@ -19,6 +19,7 @@ class Disciplina(Base):
     id_disciplina: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     codigo: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     nome: Mapped[str] = mapped_column(String(120), nullable=False)
+    carga_horaria: Mapped[int | None] = mapped_column(Integer)
     ementa: Mapped[str | None] = mapped_column(Text)
 
 
