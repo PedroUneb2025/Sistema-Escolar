@@ -89,3 +89,18 @@ class MatrizDisciplinaRead(BaseModel):
     carga_horaria: int
     obrigatoria: bool
     disciplina: DisciplinaRead
+
+
+
+# ---------- Professores habilitados na disciplina (S5-08) ----------
+
+class ProfessorHabilitadoCreate(BaseModel):
+    id_professor: int
+
+
+class ProfessorHabilitadoRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id_professor: int
+    nome_completo: str
+    matricula_funcional: str

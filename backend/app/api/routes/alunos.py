@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_perfis
 from app.db.session import get_db
+from app.models.curriculo import Curso
 from app.models.pessoas import Aluno
 from app.models.usuario import Usuario
 from app.schemas.aluno import AlunoDetalhe, AlunoStatusUpdate, AlunoUpdate
@@ -25,6 +26,7 @@ def _detalhe(aluno: Aluno) -> AlunoDetalhe:
         cpf=aluno.cpf,
         data_nascimento=aluno.data_nascimento,
         telefone=aluno.telefone,
+        id_curso=aluno.id_curso,
     )
 
 
@@ -33,6 +35,11 @@ def _obter(db: Session, id_aluno: int) -> Aluno:
     if aluno is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Aluno não encontrado")
     return aluno
+
+
+def _checar_curso(db: Session, id_curso: int | None) -> None:
+    if id_curso is not None and db.get(Curso, id_curso) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Curso não encontrado")
 
 
 @router.get("/me", response_model=AlunoDetalhe)
@@ -55,6 +62,11 @@ def consultar_aluno(id_aluno: int, db: Session = Depends(get_db)):
 def editar_aluno(id_aluno: int, dados: AlunoUpdate, db: Session = Depends(get_db)):
     aluno = _obter(db, id_aluno)
 
+    # S5-07: o curso só muda se o campo vier no corpo (ausente = não mexe; null = tira o curso).
+    muda_curso = "id_curso" in dados.model_fields_set
+    if muda_curso:
+        _checar_curso(db, dados.id_curso)
+
     outros = select(Aluno).where(Aluno.id_aluno != id_aluno)
     if db.scalar(outros.where(Aluno.cpf == dados.cpf)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "CPF já cadastrado")
@@ -66,6 +78,8 @@ def editar_aluno(id_aluno: int, dados: AlunoUpdate, db: Session = Depends(get_db
     aluno.cpf = dados.cpf
     aluno.data_nascimento = dados.data_nascimento
     aluno.telefone = dados.telefone
+    if muda_curso:
+        aluno.id_curso = dados.id_curso
     try:
         db.commit()
     except IntegrityError:  # corrida entre duas requisições
@@ -82,20 +96,3 @@ def alterar_status(id_aluno: int, dados: AlunoStatusUpdate, db: Session = Depend
     db.commit()
     db.refresh(aluno)
     return _detalhe(aluno)
-
-
-# ---------------------------------------------------------------------------
-# Falta, fora deste arquivo (HU-04):
-#
-# 1) auth.py, no login, DEPOIS de conferir a senha (para não revelar o status a
-#    quem errou a senha):
-#
-#       if usuario.status != StatusUsuario.ativo:
-#           raise HTTPException(status.HTTP_403_FORBIDDEN, "Conta inativa ou bloqueada")
-#
-#    (Se o auth.py já recusa conta não ativa, só confira o código de status que ele usa
-#    e ajuste os testes.) O token já emitido JÁ é derrubado: o get_current_user do
-#    deps.py confere o status a cada requisição.
-# 2) main.py: app.include_router(alunos.router)
-# 3) relatorios.py: acrescentar `status: StatusUsuario` ao AlunoResumo e ao select.
-# ---------------------------------------------------------------------------

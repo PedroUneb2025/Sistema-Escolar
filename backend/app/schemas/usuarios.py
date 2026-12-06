@@ -1,4 +1,4 @@
-import re
+﻿import re
 from datetime import date
 from typing import Literal
 
@@ -27,18 +27,17 @@ class _ContaBase(BaseModel):
         return v.strip().lower()
 
 
+# S5-04: a matrícula (do aluno) e a matrícula funcional (do professor) NÃO são mais enviadas.
+# O sistema gera os números. Se o front antigo ainda mandar o campo, ele é ignorado.
 class AlunoCreate(_ContaBase):
-    matricula: str = Field(min_length=1, max_length=30)
     nome_completo: str = Field(min_length=3, max_length=150)
     cpf: str
     data_nascimento: date
     telefone: str | None = Field(default=None, max_length=20)
+    id_curso: int | None = None  # S5-07: curso do aluno (opcional)
 
     _cpf = field_validator("cpf", mode="before")(_normalizar_cpf)
-
-
 class ProfessorCreate(_ContaBase):
-    matricula_funcional: str = Field(min_length=1, max_length=30)
     nome_completo: str = Field(min_length=3, max_length=150)
     cpf: str
     titulacao: str | None = Field(default=None, max_length=50)
@@ -59,3 +58,5 @@ class UsuarioCriado(BaseModel):
     id_aluno: int | None = None
     id_professor: int | None = None
     nome_completo: str | None = None
+    # Número gerado pelo sistema: matrícula do aluno ou matrícula funcional do professor.
+    matricula: str | None = None

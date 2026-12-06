@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_perfis
 from app.db.session import get_db
 from app.models.curriculo import Curso, Disciplina, MatrizCurricular, MatrizDisciplina
+from app.models.pessoas import Professor
+from app.models.professor_disciplina import ProfessorDisciplina
 from app.schemas.curriculo import (
     CursoCreate,
     CursoRead,
@@ -18,6 +20,8 @@ from app.schemas.curriculo import (
     MatrizCurricularUpdate,
     MatrizDisciplinaCreate,
     MatrizDisciplinaRead,
+    ProfessorHabilitadoCreate,
+    ProfessorHabilitadoRead,
 )
 
 router = APIRouter(tags=["curriculo"])
@@ -267,6 +271,60 @@ def adicionar_disciplina_na_matriz(id_matriz: int, dados: MatrizDisciplinaCreate
 )
 def remover_disciplina_da_matriz(id_matriz: int, id_disciplina: int, db: Session = Depends(get_db)):
     vinculo = db.get(MatrizDisciplina, (id_matriz, id_disciplina))
+    if vinculo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Vínculo não encontrado")
+    db.delete(vinculo)
+    db.commit()
+
+
+# ============ Professores habilitados na disciplina (S5-08) ============
+
+@router.get(
+    "/disciplinas/{id_disciplina}/professores",
+    response_model=list[ProfessorHabilitadoRead],
+    dependencies=[pode_ler],
+)
+def listar_professores_da_disciplina(id_disciplina: int, db: Session = Depends(get_db)):
+    _buscar_ou_404(db, Disciplina, id_disciplina, "id_disciplina", "Disciplina")
+    stmt = (
+        select(Professor)
+        .join(ProfessorDisciplina, ProfessorDisciplina.id_professor == Professor.id_professor)
+        .where(ProfessorDisciplina.id_disciplina == id_disciplina)
+        .order_by(Professor.nome_completo)
+    )
+    return db.scalars(stmt).all()
+
+
+@router.post(
+    "/disciplinas/{id_disciplina}/professores",
+    response_model=ProfessorHabilitadoRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[pode_escrever],
+)
+def habilitar_professor(id_disciplina: int, dados: ProfessorHabilitadoCreate, db: Session = Depends(get_db)):
+    _buscar_ou_404(db, Disciplina, id_disciplina, "id_disciplina", "Disciplina")
+    professor = db.get(Professor, dados.id_professor)
+    if professor is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Professor não encontrado")
+    if db.get(ProfessorDisciplina, (dados.id_professor, id_disciplina)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Professor já habilitado nesta disciplina")
+
+    db.add(ProfessorDisciplina(id_professor=dados.id_professor, id_disciplina=id_disciplina))
+    try:
+        db.commit()
+    except IntegrityError:  # corrida entre duas requisições
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Professor já habilitado nesta disciplina")
+    return professor
+
+
+@router.delete(
+    "/disciplinas/{id_disciplina}/professores/{id_professor}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[pode_escrever],
+)
+def remover_professor_habilitado(id_disciplina: int, id_professor: int, db: Session = Depends(get_db)):
+    vinculo = db.get(ProfessorDisciplina, (id_professor, id_disciplina))
     if vinculo is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Vínculo não encontrado")
     db.delete(vinculo)

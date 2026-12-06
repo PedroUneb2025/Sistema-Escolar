@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models.usuario import StatusUsuario
@@ -6,6 +8,16 @@ from app.models.usuario import StatusUsuario
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    # S5-02: quando a sessão acaba (UTC, ISO 8601) e quantos segundos ela dura no login.
+    expira_em: datetime | None = None
+    expires_in: int | None = None
+
+
+class AlterarSenhaIn(BaseModel):
+    """S5-01. Mesmo tamanho mínimo e máximo da senha do cadastro de usuário."""
+
+    senha_atual: str = Field(min_length=1, max_length=128)
+    nova_senha: str = Field(min_length=8, max_length=128)
 
 
 class UsuarioRead(BaseModel):
