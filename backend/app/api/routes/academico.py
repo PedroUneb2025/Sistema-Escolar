@@ -1,12 +1,15 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_perfis
 from app.api.routes.matriculas import minhas_matriculas
 from app.db.session import get_db
-from app.models.turma import DiaSemana
+from app.models.curriculo import Disciplina
+from app.models.pessoas import Aluno
+from app.models.turma import DiaSemana, FrequenciaAula, MatriculaTurma, Turma
 from app.models.usuario import Usuario
-from app.schemas.academico import HorarioAula, ItemConsultaAcademica
+from app.schemas.academico import FaltaPorData, FaltasMatriculaRead, HorarioAula, ItemConsultaAcademica
 
 router = APIRouter(prefix="/academico", tags=["academico"])
 
@@ -64,3 +67,47 @@ def minhas_turmas(
             )
         )
     return itens
+
+
+@router.get("/minhas-turmas/{id_matricula}/faltas", response_model=FaltasMatriculaRead)
+def minhas_faltas(
+    id_matricula: int,
+    usuario: Usuario = Depends(require_perfis("ALUNO")),
+    db: Session = Depends(get_db),
+):
+    """Faltas do aluno logado numa matéria, por data (só as datas com falta, da mais antiga à mais nova).
+
+    Matrícula de outro aluno responde 404, igual a uma que não existe.
+    """
+    id_aluno = db.scalar(select(Aluno.id_aluno).where(Aluno.id_usuario == usuario.id_usuario))
+    linha = db.execute(
+        select(
+            MatriculaTurma.id_matricula_turma,
+            MatriculaTurma.frequencia,
+            Turma.codigo_turma,
+            Disciplina.nome.label("disciplina_nome"),
+            Disciplina.carga_horaria,
+        )
+        .join(Turma, Turma.id_turma == MatriculaTurma.id_turma)
+        .join(Disciplina, Disciplina.id_disciplina == Turma.id_disciplina)
+        .where(MatriculaTurma.id_matricula_turma == id_matricula, MatriculaTurma.id_aluno == id_aluno)
+    ).first()
+    if linha is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Matrícula não encontrada")
+    registros = db.scalars(
+        select(FrequenciaAula)
+        .where(FrequenciaAula.id_matricula_turma == id_matricula, FrequenciaAula.quantidade_faltas > 0)
+        .order_by(FrequenciaAula.data_aula)
+    ).all()
+    return FaltasMatriculaRead(
+        idMatricula=id_matricula,
+        codigoTurma=linha.codigo_turma,
+        disciplinaNome=linha.disciplina_nome,
+        cargaHoraria=linha.carga_horaria,
+        totalFaltas=sum(r.quantidade_faltas for r in registros),
+        frequencia=float(linha.frequencia) if linha.frequencia is not None else None,
+        faltas=[
+            FaltaPorData(data=r.data_aula, faltas=r.quantidade_faltas, justificativa=r.justificativa)
+            for r in registros
+        ],
+    )

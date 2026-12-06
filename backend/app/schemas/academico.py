@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic import BaseModel
 
 from app.models.turma import SituacaoMatricula
@@ -33,3 +35,21 @@ class ItemConsultaAcademica(BaseModel):
     situacaoPrevista: str | None = None
     # Um item por encontro semanal da turma.
     horarios: list[HorarioAula]
+
+
+class FaltaPorData(BaseModel):
+    data: date
+    faltas: int
+    justificativa: str | None = None
+
+
+class FaltasMatriculaRead(BaseModel):
+    """S5-11: as faltas do aluno numa matéria, data a data (só as datas com falta)."""
+
+    idMatricula: int
+    codigoTurma: str
+    disciplinaNome: str
+    cargaHoraria: int | None = None
+    totalFaltas: int
+    frequencia: float | None = None
+    faltas: list[FaltaPorData]
