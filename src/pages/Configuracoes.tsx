@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 export function Configuracoes() {
@@ -10,6 +11,7 @@ export function Configuracoes() {
         <dt>E-mail de acesso</dt><dd>{user?.email}</dd>
         <dt>Perfis de acesso</dt><dd>{user?.perfis.join(', ')}</dd>
       </dl>
+      <p><Link to="/alterar-senha">Alterar minha senha</Link></p>
       <button className="secondary-button" type="button" onClick={logout}>Encerrar sessão</button>
     </section>
   );

@@ -25,7 +25,7 @@ const staffNavigation: NavigationItem[] = [
   { to: '/turmas', label: 'Turmas e disciplinas', icon: 'book' },
   { to: '/alunos', label: 'Alunos', icon: 'users' },
   { to: '/professores', label: 'Professores', icon: 'users' },
-  { to: '/configuracoes', label: 'Configurações', icon: 'settings' },
+
 ];
 
 const roleLabels: Record<string, string> = {
@@ -57,11 +57,15 @@ export function CoreLayout() {
   const canManageUsers = user?.perfis.some(role => role === 'admin' || role === 'secretaria');
   const staffItems = staffNavigation.filter(item =>
     canManageUsers || !['/alunos', '/professores', '/configuracoes'].includes(item.to));
-  const navigation = canManageCurriculum ? [...staffItems,
+  const principais: NavigationItem[] = canManageCurriculum ? [...staffItems,
+    { to: '/curriculo/organizacao', label: 'Organização acadêmica', icon: 'book' as const },
     { to: '/curriculo/cursos', label: 'Cursos', icon: 'book' as const },
     { to: '/curriculo/disciplinas', label: 'Disciplinas', icon: 'book' as const },
     { to: '/curriculo/matrizes', label: 'Matrizes curriculares', icon: 'book' as const },
-  ] : user?.perfis.includes('aluno') ? studentNavigation : staffItems;
+  ] : user?.perfis.includes('aluno') ? studentNavigation : user?.perfis.includes('professor') ? [] : staffItems;
+  const navigation: NavigationItem[] = [...principais];
+  if (user?.perfis.includes('professor')) navigation.push({ to: '/professor/turmas', label: 'Minhas turmas', icon: 'book' });
+  navigation.push({ to: '/configuracoes', label: 'Configurações', icon: 'settings' });
   const displayName = getDisplayName(user?.email);
 
   useEffect(() => {

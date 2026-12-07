@@ -43,6 +43,8 @@ const initialAuthState: AuthState = {
 
 
 function clearStoredSession() {
+  localStorage.removeItem('@UNEB:expira_em');
+  sessionStorage.removeItem('@UNEB:expira_em');
   localStorage.removeItem(AUTH_STORAGE_KEYS.token);
   localStorage.removeItem(AUTH_STORAGE_KEYS.user);
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.token);
@@ -125,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState({ ...initialAuthState, isLoading: true });
 
       try {
-        const { access_token: token } = await loginRequest(email.trim(), password);
+        const { access_token: token, expira_em } = await loginRequest(email.trim(), password);
 
         if (!token || typeof token !== 'string') {
           throw new Error('Resposta de autenticação inválida.');
@@ -134,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const storage = remember ? localStorage : sessionStorage;
         storage.setItem(AUTH_STORAGE_KEYS.token, token);
 
+        if (expira_em) storage.setItem('@UNEB:expira_em', expira_em);
         const meData = await fetchCurrentUser();
         const user = toUser(meData);
         
@@ -148,6 +151,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [logout],
   );
+
+  const [avisar, setAvisar] = useState(false);
+  useEffect(() => {
+    setAvisar(false);
+    if (!state.token) return;
+    const valor = sessionStorage.getItem('@UNEB:expira_em') ?? localStorage.getItem('@UNEB:expira_em');
+    if (!valor) return;
+    const fim = Date.parse(valor);
+    const verificar = () => {
+      if (Date.now() >= fim) logout();
+      else setAvisar(fim - Date.now() <= 60_000);
+    };
+    verificar();
+    const aviso = window.setTimeout(verificar, Math.max(0, fim - Date.now() - 60_000));
+    const sair = window.setTimeout(verificar, Math.max(0, fim - Date.now()));
+    window.addEventListener('focus', verificar);
+    return () => {
+      window.clearTimeout(aviso);
+      window.clearTimeout(sair);
+      window.removeEventListener('focus', verificar);
+    };
+  }, [state.token, logout]);
 
   const temPerfil = useCallback(
     (perfilRequerido: UserRole): boolean => {
@@ -170,5 +195,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [login, loginDemo, loginDiretoAluno, loginDiretoDirecao, logout, temPerfil, temAlgumPerfil, state],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{avisar && state.user && <p role="status">Sua sessão termina em menos de um minuto. Salve o que estiver editando.</p>}{children}</AuthContext.Provider>;
 }

@@ -24,6 +24,7 @@ export interface AuthState {
 
 export interface LoginResponse {
   access_token: string;
+  expira_em?: string;
   token_type: string;
 }
 

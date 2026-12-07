@@ -21,6 +21,7 @@ const initialData: DemoDb = {
   disciplinas: [{ id_disciplina: 1, codigo: 'ALG', nome: 'Algoritmos', ementa: 'Introdução à programação.' }],
   matrizes: [{ id_matriz: 1, id_curso: 1, versao_ano: '2026.1', carga_horaria_total: 3000, ativo: true }],
   turmas: [],
+  departamentos: [],
 };
 const ids: Record<string, string> = { cursos: 'id_curso', disciplinas: 'id_disciplina', matrizes: 'id_matriz' };
 
@@ -56,6 +57,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     if (!row) return fail('Registro não encontrado.', 404);
     if (resource === 'matrizes' && body.ativo) rows.forEach((r) => { if (r.id_curso === row.id_curso) r.ativo = false; });
     Object.assign(row, body);
+    if (resource === 'disciplinas' && method === 'post') row.codigo = 'DISC-' + row[key];
     if (method === 'post') rows.push(row);
     sessionStorage.setItem(DATA, JSON.stringify(db));
     data = row;

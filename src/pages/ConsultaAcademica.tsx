@@ -1,3 +1,4 @@
+import { Faltas } from './Faltas';
 import { useEffect, useState, useMemo } from 'react';
 import { consultaAcademicaService } from '../services/consultaAcademicaService';
 import type { ItemConsultaAcademica } from '../types/consultaAcademica';
@@ -265,9 +266,10 @@ export function ConsultaAcademica() {
                       <th>Semestre</th>
                       <th style={{ textAlign: 'center' }}>Nota 1</th>
                       <th style={{ textAlign: 'center' }}>Nota 2</th>
+                      <th>Nota 3</th>
                       <th style={{ textAlign: 'center' }}>Nota Final</th>
                       <th style={{ textAlign: 'center' }}>Frequência</th>
-                      <th style={{ textAlign: 'center' }}>Situação</th>
+                      <th style={{ textAlign: 'center' }}>Situação</th><th>Previsão</th><th>Faltas</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -283,12 +285,12 @@ export function ConsultaAcademica() {
                         <td>{item.professorNome}</td>
                         <td>{item.semestre}</td>
                         <td style={{ textAlign: 'center' }}>{renderBadgeNota(item.nota1)}</td>
-                        <td style={{ textAlign: 'center' }}>{renderBadgeNota(item.nota2)}</td>
+                        <td style={{ textAlign: 'center' }}>{renderBadgeNota(item.nota2)}</td><td>{renderBadgeNota(item.nota3)}</td>
                         <td style={{ textAlign: 'center' }}>{renderBadgeNota(item.notaFinal)}</td>
                         <td style={{ textAlign: 'center' }}>
                           <strong>{item.frequencia !== null && item.frequencia !== undefined ? `${item.frequencia}%` : '—'}</strong>
                         </td>
-                        <td style={{ textAlign: 'center' }}>{renderBadgeStatus(item.situacao)}</td>
+                        <td style={{ textAlign: 'center' }}>{renderBadgeStatus(item.situacao)}</td><td>{item.situacaoPrevista?.replace(/_/g, ' ') ?? '—'}</td><td><Faltas id={item.idMatricula} /></td>
                       </tr>
                     ))}
                   </tbody>

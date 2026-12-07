@@ -16,6 +16,8 @@ export interface ItemConsultaAcademica {
   semestre: string;
   sala: string;
   nota1?: number | null;
+  nota3?: number | null;
+  situacaoPrevista?: string | null;
   nota2?: number | null;
   notaFinal?: number | null;
   frequencia?: number | null; // % (0 a 100)

@@ -1,6 +1,7 @@
+import { VinculoAcademico } from '../../components/VinculoAcademico';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { usuarioService, type CadastrarAlunoData, type CadastrarProfessorData } from '../../services/usuarioService';
+import { usuarioService } from '../../services/usuarioService';
 import { getApiError } from '../../services/apiError';
 
 export function CadastroUsuario({ tipo }: { tipo: 'aluno' | 'professor' }) {
@@ -20,13 +21,13 @@ export function CadastroUsuario({ tipo }: { tipo: 'aluno' | 'professor' }) {
     if (!dados.nome_completo || dados.nome_completo.trim().length < 3) { setErro('Informe o nome completo (mínimo de 3 caracteres).'); return; }
     setEnviando(true);
     try {
-      if (aluno) {
-        await usuarioService.cadastrarAluno({ email:dados.email, senha:dados.senha, matricula:dados.matricula, nome_completo:dados.nome_completo, cpf:dados.cpf, data_nascimento:dados.data_nascimento, telefone:dados.telefone } as CadastrarAlunoData);
-        setSucesso('Aluno cadastrado. Ele já pode entrar no sistema com o e-mail e a senha informados.');
-      } else {
-        await usuarioService.cadastrarProfessor({ email:dados.email, senha:dados.senha, matricula_funcional:dados.matricula_funcional, nome_completo:dados.nome_completo, cpf:dados.cpf, titulacao:dados.titulacao } as CadastrarProfessorData);
-        setSucesso('Professor cadastrado com sucesso.');
-      }
+      const form = new FormData(e.currentTarget as HTMLFormElement);
+      const conta = { email: dados.email, senha: dados.senha, nome_completo: dados.nome_completo, cpf: dados.cpf };
+      const criado = aluno
+        ? await usuarioService.cadastrarAluno({ ...conta, data_nascimento: dados.data_nascimento, telefone: dados.telefone, id_curso: Number(form.get('id_curso')) || undefined })
+        : await usuarioService.cadastrarProfessor({ ...conta, titulacao: dados.titulacao, id_departamento: Number(form.get('id_departamento')) || undefined });
+      setSucesso(`Cadastro concluído. Matrícula: ${criado.matricula}`);
+      setDados({});
     } catch (err) { setErro(getApiError(err, 'Não foi possível concluir o cadastro.')); }
     finally { setEnviando(false); }
   };
@@ -39,7 +40,7 @@ export function CadastroUsuario({ tipo }: { tipo: 'aluno' | 'professor' }) {
         <legend>Dados {aluno ? 'do aluno' : 'do professor'}</legend>
         <div className="cadastro-campos">
           {campo('nome_completo', 'Nome completo')}
-          {campo(aluno ? 'matricula' : 'matricula_funcional', aluno ? 'Matrícula' : 'Matrícula funcional')}
+          <VinculoAcademico curso={aluno} />
           {campo('cpf', 'CPF')}
           {aluno ? campo('data_nascimento', 'Data de nascimento', 'date') : campo('titulacao', 'Titulação (opcional)', 'text', false)}
           {aluno && campo('telefone', 'Telefone (opcional)', 'tel', false)}

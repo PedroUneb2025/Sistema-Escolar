@@ -1,3 +1,4 @@
+import { VinculoAcademico } from '../../components/VinculoAcademico';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -69,15 +70,19 @@ export function CurriculoPage({ kind, mode = 'list' }: { kind: CurriculoKind; mo
     const text = (key: string) => String(form.get(key) ?? '').trim();
     setSaveError('');
     setSaving(true);
+    let message = 'Dados salvos com sucesso.';
     try {
       if (kind === 'cursos') {
-        const data = { codigo: text('codigo'), nome: text('nome'), grau: text('grau') };
+        const data = { codigo: text('codigo'), nome: text('nome'), grau: text('grau'), turno: text('turno') || null, duracao_semestres: Number(text('duracao_semestres')) || null, id_departamento: form.has('id_departamento') ? Number(text('id_departamento')) || null : undefined };
         if (!data.codigo || !data.nome || !data.grau) throw new Error('Preencha os campos obrigatórios.');
         if (mode === 'edit') await cursoService.atualizar(id!, data); else await cursoService.criar(data);
       } else if (kind === 'disciplinas') {
-        const data = { codigo: text('codigo'), nome: text('nome'), ementa: text('ementa') || null };
-        if (!data.codigo || !data.nome) throw new Error('Preencha os campos obrigatórios.');
-        if (mode === 'edit') await disciplinaService.atualizar(id!, data); else await disciplinaService.criar(data);
+        const data = { carga_horaria: Number(text('carga_horaria')) || null, nome: text('nome'), ementa: text('ementa') || null };
+        if (!data.nome) throw new Error('Preencha os campos obrigatórios.');
+        if (mode === 'edit') await disciplinaService.atualizar(id!, data); else {
+          const criada = await disciplinaService.criar(data);
+          message = 'Disciplina cadastrada. Código: ' + criada.codigo;
+        }
       } else {
         const data = { carga_horaria_total: Number(text('carga_horaria_total')), ativo: form.get('ativo') === 'on' };
         if (!Number.isSafeInteger(data.carga_horaria_total) || data.carga_horaria_total <= 0) throw new Error('Informe uma carga horária inteira maior que zero.');
@@ -89,7 +94,7 @@ export function CurriculoPage({ kind, mode = 'list' }: { kind: CurriculoKind; mo
           await matrizService.criar({ ...data, id_curso, versao_ano });
         }
       }
-      navigate(base, { replace: true, state: { message: 'Dados salvos com sucesso.' } });
+      navigate(base, { replace: true, state: { message } });
     } catch (err) {
       setSaveError(getApiError(err, 'Não foi possível salvar os dados.'));
     } finally { setSaving(false); }
@@ -119,14 +124,20 @@ export function CurriculoPage({ kind, mode = 'list' }: { kind: CurriculoKind; mo
       {filtered.length === 0 ? <p>{rows.length === 0 ? 'Nenhum registro cadastrado.' : 'Nenhum resultado para os filtros selecionados.'}</p> : <div className="curriculo-table"><table>
         <caption className="sr-only">{label.title}</caption>
         <thead><tr>{kind === 'matrizes' ? <><th>Curso</th><th>Versão/ano</th><th>Carga horária</th><th>Situação</th></> : <><th>Código</th><th>Nome</th><th>{kind === 'cursos' ? 'Grau' : 'Ementa'}</th></>}<th>Ações</th></tr></thead>
-        <tbody>{filtered.map((row) => <tr key={recordId(row)}>{'id_matriz' in row ? <><td>{courseName(row.id_curso)}</td><td>{row.versao_ano}</td><td>{row.carga_horaria_total} h</td><td>{row.ativo ? 'Ativa' : 'Inativa'}</td></> : <><td>{row.codigo}</td><td>{row.nome}</td><td>{'grau' in row ? row.grau : row.ementa || '—'}</td></>}<td><Link to={`${base}/${recordId(row)}/editar`} aria-label={`Editar ${'id_matriz' in row ? `${courseName(row.id_curso)} ${row.versao_ano}` : row.nome}`}>Editar</Link></td></tr>)}</tbody>
+        <tbody>{filtered.map((row) => <tr key={recordId(row)}>{'id_matriz' in row ? <><td>{courseName(row.id_curso)}</td><td>{row.versao_ano}</td><td>{row.carga_horaria_total} h</td><td>{row.ativo ? 'Ativa' : 'Inativa'}</td></> : <><td>{row.codigo}</td><td>{row.nome}</td><td>{'grau' in row ? row.grau : row.ementa || '—'}</td></>}<td><Link to={`${base}/${recordId(row)}/editar`} aria-label={`Editar ${'id_matriz' in row ? `${courseName(row.id_curso)} ${row.versao_ano}` : row.nome}`}>Editar</Link>{kind === 'disciplinas' && <> · <Link to={base + '/' + recordId(row) + '/professores'}>Habilitação docente</Link></>}</td></tr>)}</tbody>
       </table></div>}
     </> : <form onSubmit={save} className="curriculo-form" key={`${kind}-${mode}-${id}`}>
       {saveError && <p role="alert" className="form-alert">{saveError}</p>}
       <fieldset disabled={saving}><legend>Dados {kind === 'cursos' ? 'do curso' : kind === 'disciplinas' ? 'da disciplina' : 'da matriz'}</legend>
         {kind !== 'matrizes' ? <>
-          <label>Código *<input name="codigo" required maxLength={20} defaultValue={named?.codigo ?? ''} /></label>
+          {kind === 'cursos' && <label>Código *<input name="codigo" required maxLength={20} defaultValue={named?.codigo ?? ''} /></label>}
           <label>Nome *<input name="nome" required maxLength={120} defaultValue={named?.nome ?? ''} /></label>
+          {kind === 'cursos' && <>
+            <VinculoAcademico inicial={record && 'grau' in record ? record.id_departamento : null} />
+            <label>Turno<select name="turno" defaultValue={record && 'grau' in record ? record.turno ?? '' : ''}><option value="">Não informado</option>{['matutino','vespertino','noturno','integral'].map(t => <option key={t}>{t}</option>)}</select></label>
+            <label>Duração em semestres<input name="duracao_semestres" type="number" min="1" defaultValue={record && 'grau' in record ? record.duracao_semestres ?? '' : ''} /></label>
+          </>}
+          {kind === 'disciplinas' && <label>Carga horária (horas-aula)<input name="carga_horaria" type="number" min="1" defaultValue={record && 'id_disciplina' in record ? record.carga_horaria ?? '' : ''} /></label>}
           {kind === 'cursos' ? <label>Grau *<input name="grau" required maxLength={50} placeholder="Ex.: Bacharelado" defaultValue={record && 'grau' in record ? record.grau : ''} /></label> : <label>Ementa<textarea name="ementa" rows={5} defaultValue={record && 'ementa' in record ? record.ementa ?? '' : ''} /></label>}
         </> : <>
           <label>Curso *<select name="id_curso" required disabled={mode === 'edit'} defaultValue={matrix?.id_curso ?? ''}><option value="">Selecione um curso</option>{courses.map((course) => <option key={course.id_curso} value={course.id_curso}>{course.codigo} — {course.nome}</option>)}</select></label>
