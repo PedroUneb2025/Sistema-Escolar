@@ -3,7 +3,7 @@ import { api } from './api';
 export interface CadastrarAlunoData {
   email: string;
   senha: string;
-  matricula: string;
+  id_curso?: number;
   nome_completo: string;
   cpf: string;
   data_nascimento: string;
@@ -13,7 +13,7 @@ export interface CadastrarAlunoData {
 export interface CadastrarProfessorData {
   email: string;
   senha: string;
-  matricula_funcional: string;
+  id_departamento?: number;
   nome_completo: string;
   cpf: string;
   titulacao?: string;
@@ -21,11 +21,11 @@ export interface CadastrarProfessorData {
 
 export const usuarioService = {
   async cadastrarAluno(dados: CadastrarAlunoData) {
-    const { data } = await api.post('/usuarios/alunos', dados);
+    const { data } = await api.post<{ matricula: string }>('/usuarios/alunos', dados);
     return data;
   },
   async cadastrarProfessor(dados: CadastrarProfessorData) {
-    const { data } = await api.post('/usuarios/professores', dados);
+    const { data } = await api.post<{ matricula: string }>('/usuarios/professores', dados);
     return data;
   },
 };

@@ -8,6 +8,7 @@ const ROUTE_BY_ROLE: Partial<Record<UserRole, string>> = {
   admin: '/secretaria/gestao',
   secretaria: '/secretaria/gestao',
   coordenacao: '/secretaria/gestao',
+  professor: '/professor/turmas',
   aluno: '/aluno/dashboard',
 };
 

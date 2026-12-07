@@ -1,3 +1,4 @@
+import { Organizacao, Habilitacao } from '../pages/curriculo/Organizacao';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Configuracoes } from '../pages/Configuracoes';
 import { DocumentosAluno } from '../pages/DocumentosAluno';
@@ -16,15 +17,22 @@ import { ProfessoresList } from '../pages/professores/ProfessoresList';
 import { AlunosList } from '../pages/alunos/AlunosList';
 import { CadastroUsuario } from '../pages/usuarios/CadastroUsuario';
 
+import { Senha } from '../pages/Senha';
+import { MeuPainel } from '../pages/professores/MeuPainel';
+
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/recuperar-senha" element={<Senha key="recuperar" modo="recuperar" />} />
+      <Route path="/redefinir-senha" element={<Senha key="redefinir" modo="redefinir" />} />
+      <Route element={<ProtectedRoute allowedRoles={['professor']} />}><Route element={<CoreLayout />}><Route path="/professor/turmas" element={<MeuPainel />} /></Route></Route>
       <Route path="/login" element={<Login />} />
       {/* /mfa-verification removida: o backend (PR feature/backend-setup) não
           implementa MFA hoje — o POST /auth/login já devolve o token final.
           Reintroduzir quando/se o backend adicionar essa etapa. */}
 
       <Route element={<ProtectedRoute />}>
+        <Route element={<CoreLayout />}><Route path="/configuracoes" element={<Configuracoes />} /><Route path="/alterar-senha" element={<Senha modo="alterar" />} /></Route>
         <Route path="/unauthorized" element={<Unauthorized />} />
       </Route>
 
@@ -52,16 +60,18 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRoles={['secretaria', 'admin']} />}>
         <Route element={<CoreLayout />}>
-          <Route path="/configuracoes" element={<Configuracoes />} />
+
           <Route path="/professores" element={<ProfessoresList />} />
-          <Route path="/professores/novo" element={<CadastroUsuario tipo="professor" />} />
+          <Route path="/professores/novo" element={<CadastroUsuario key="cadastro" tipo="professor" />} />
           <Route path="/alunos" element={<AlunosList />} />
-          <Route path="/alunos/novo" element={<CadastroUsuario tipo="aluno" />} />
+          <Route path="/alunos/novo" element={<CadastroUsuario key="aluno" tipo="aluno" />} />
         </Route>
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['secretaria', 'admin', 'coordenacao']} />}>
         <Route element={<CoreLayout />}>
+          <Route path="/curriculo/organizacao" element={<Organizacao />} />
+          <Route path="/curriculo/disciplinas/:id/professores" element={<Habilitacao />} />
           {(['cursos', 'disciplinas', 'matrizes'] as const).map((kind) => (
             <Route key={kind} path={`curriculo/${kind}`}>
               <Route index element={<CurriculoPage kind={kind} />} />

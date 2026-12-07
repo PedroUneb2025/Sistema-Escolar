@@ -18,7 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('gestão curricular pela API', () => {
   it('lista cursos e filtra por nome', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ data: [course] });
+    vi.spyOn(api, 'get').mockImplementation(async url => ({ data: url === '/departamentos' ? [] : [course] }));
     const user = userEvent.setup();
     renderPage('cursos');
     expect(await screen.findByText(course.nome)).toBeVisible();
@@ -27,7 +27,7 @@ describe('gestão curricular pela API', () => {
   });
 
   it('cria curso e recarrega a listagem', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ data: [course] });
+    vi.spyOn(api, 'get').mockImplementation(async url => ({ data: url === '/departamentos' ? [] : [course] }));
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: course });
     const user = userEvent.setup();
     renderPage('cursos', 'create');
@@ -35,7 +35,7 @@ describe('gestão curricular pela API', () => {
     await user.type(screen.getByLabelText('Nome *'), course.nome);
     await user.type(screen.getByLabelText('Grau *'), course.grau);
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(post).toHaveBeenCalledWith('/cursos', { codigo: 'SI', nome: course.nome, grau: course.grau });
+    expect(post).toHaveBeenCalledWith('/cursos', { codigo: 'SI', nome: course.nome, grau: course.grau, turno: null, duracao_semestres: null, id_departamento: null });
     expect(await screen.findByText('Dados salvos com sucesso.')).toBeVisible();
     expect(await screen.findByText(course.nome)).toBeVisible();
   });
@@ -47,7 +47,7 @@ describe('gestão curricular pela API', () => {
     renderPage('disciplinas', 'edit');
     await user.type(await screen.findByLabelText('Ementa'), 'Introdução');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(put).toHaveBeenCalledWith('/disciplinas/3', { codigo: 'ALG', nome: 'Algoritmos', ementa: 'Introdução' });
+    expect(put).toHaveBeenCalledWith('/disciplinas/3', { carga_horaria: null, nome: 'Algoritmos', ementa: 'Introdução' });
     expect(await screen.findByRole('alert')).toHaveTextContent('Código já cadastrado');
     expect(screen.getByLabelText('Ementa')).toHaveValue('Introdução');
   });
