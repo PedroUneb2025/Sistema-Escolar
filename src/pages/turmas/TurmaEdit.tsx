@@ -42,10 +42,11 @@ export function TurmaEdit() {
     if (!id) return;
     setIsSubmitting(true);
     try {
-      await turmaService.atualizar(id, data);
+      const atualizada = await turmaService.atualizar(id, data);
       navigate('/turmas', {
         state: {
           mensagemSucesso: `Turma ${data.codigo} atualizada com sucesso!`,
+          alertas: atualizada?.alertas ?? [],
         },
       });
     } finally {
@@ -88,6 +89,12 @@ export function TurmaEdit() {
     idSala: turma.idSala ?? 0,
     vagas: turma.vagas,
     status: turma.status,
+    encontros: turma.encontros?.map((e) => ({
+      diaSemana: e.diaSemana,
+      horarioInicio: e.horarioInicio,
+      horarioFim: e.horarioFim,
+      idSala: e.idSala,
+    })),
   };
 
   return (

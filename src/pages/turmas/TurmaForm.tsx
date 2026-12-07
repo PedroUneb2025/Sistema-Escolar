@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { turmaSchema, type TurmaSchemaInput } from '../../schemas/turmaSchema';
-import type { DiaSemana, StatusTurma, TurmaFormData } from '../../types/turma';
+import type { DiaSemana, EncontroWrite, StatusTurma, TurmaFormData } from '../../types/turma';
 import { getApiError } from '../../services/apiError';
 import { turmaService, type OpcoesTurma, isScheduleConflictError } from '../../services/turmaService';
 
@@ -61,33 +61,84 @@ export function TurmaForm({
   const podeSalvar = !!opcoes?.disciplinas.length && !!opcoes?.professores.length && !!opcoes?.salas.length;
 
 
+  const encontrosIniciaisExtras =
+    initialData?.encontros && initialData.encontros.length > 1
+      ? initialData.encontros.slice(1)
+      : undefined;
+
   const {
+    control,
     register,
     watch,
+    setValue,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<TurmaSchemaInput>({
     resolver: zodResolver(turmaSchema),
-    defaultValues: initialData ?? {
-      codigo: '',
-      idDisciplina: 0,
-      idProfessor: 0,
-      semestre: '2026.1',
-      diaSemana: 'Segunda-feira',
-      horarioInicio: '08:00',
-      horarioFim: '10:00',
-      idSala: 0,
-      vagas: 40,
-      status: 'aberta',
-    },
+    defaultValues: initialData
+      ? {
+          ...initialData,
+          ...(encontrosIniciaisExtras ? { encontros: encontrosIniciaisExtras } : {}),
+        }
+      : {
+          codigo: '',
+          idDisciplina: 0,
+          idProfessor: 0,
+          semestre: '2026.1',
+          diaSemana: 'Segunda-feira',
+          horarioInicio: '08:00',
+          horarioFim: '10:00',
+          idSala: 0,
+          vagas: 40,
+          status: 'aberta',
+        },
   });
+
+  const { fields: encontrosExtras, append, remove } = useFieldArray({
+    control,
+    name: 'encontros',
+  });
+
+  useEffect(() => {
+    if (initialData) return;
+    const controller = new AbortController();
+    turmaService.periodoAtual(controller.signal).then((atual) => {
+      if (!controller.signal.aborted && atual?.codigo && !dirtyFields.semestre) {
+        setValue('semestre', atual.codigo);
+      }
+    });
+    return () => controller.abort();
+  }, [initialData, dirtyFields.semestre, setValue]);
 
   const handleFormSubmit = async (data: TurmaSchemaInput) => {
     setConflitoHorarioErro(null);
     setErroGenerico(null);
 
+    const payload: TurmaFormData = {
+      codigo: data.codigo,
+      idDisciplina: data.idDisciplina,
+      idProfessor: data.idProfessor,
+      semestre: data.semestre,
+      diaSemana: data.diaSemana,
+      horarioInicio: data.horarioInicio,
+      horarioFim: data.horarioFim,
+      idSala: data.idSala,
+      vagas: data.vagas,
+      status: data.status,
+    };
+
+    if (data.encontros && data.encontros.length > 0) {
+      const primeiro: EncontroWrite = {
+        diaSemana: data.diaSemana,
+        horarioInicio: data.horarioInicio,
+        horarioFim: data.horarioFim,
+        idSala: data.idSala,
+      };
+      payload.encontros = [primeiro, ...data.encontros];
+    }
+
     try {
-      await onSubmit(data as TurmaFormData);
+      await onSubmit(payload);
     } catch (error) {
       if (isScheduleConflictError(error)) {
         // REGRA DE NEGÓCIO: Trata especificamente o erro de conflito de horário
@@ -286,6 +337,96 @@ export function TurmaForm({
             </div>
             {errors.idSala && <p className="field-error">{errors.idSala.message}</p>}
             <p className="field-help">Espaço físico no campus destinado às aulas da turma.</p>
+          </div>
+
+          {encontrosExtras.map((field, index) => (
+            <div
+              key={field.id}
+              style={{
+                borderTop: '1px solid #e4e4e7',
+                paddingTop: '12px',
+                marginTop: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <strong>Encontro adicional #{index + 2}</strong>
+                <button
+                  type="button"
+                  className="action-button action-button--delete"
+                  onClick={() => remove(index)}
+                >
+                  <Icon name="trash" size={14} />
+                  <span>Remover encontro</span>
+                </button>
+              </div>
+              <div className="form-grid form-grid--3">
+                <div className="form-group">
+                  <label htmlFor={`encontro-dia-${index}`}>Dia da Semana</label>
+                  <div className="select-shell">
+                    <select id={`encontro-dia-${index}`} {...register(`encontros.${index}.diaSemana`)}>
+                      {DIAS_SEMANA.map((dia) => (
+                        <option key={dia} value={dia}>
+                          {dia}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label htmlFor={`encontro-inicio-${index}`}>Início</label>
+                  <div className="input-shell">
+                    <input id={`encontro-inicio-${index}`} type="time" {...register(`encontros.${index}.horarioInicio`)} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label htmlFor={`encontro-fim-${index}`}>Término</label>
+                  <div className="input-shell">
+                    <input id={`encontro-fim-${index}`} type="time" {...register(`encontros.${index}.horarioFim`)} />
+                  </div>
+                </div>
+              </div>
+              {errors.encontros?.[index]?.horarioFim && (
+                <p className="field-error">{errors.encontros[index]?.horarioFim?.message}</p>
+              )}
+              <div className="form-group">
+                <label htmlFor={`encontro-sala-${index}`}>Sala do encontro #{index + 2}</label>
+                <div className="select-shell">
+                  <select
+                    id={`encontro-sala-${index}`}
+                    {...register(`encontros.${index}.idSala`, { valueAsNumber: true })}
+                    disabled={!opcoes}
+                  >
+                    <option value="0">Selecione...</option>
+                    {opcoes?.salas.map((item) => (
+                      <option key={item.id_sala} value={item.id_sala}>
+                        {item.codigo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {errors.encontros?.[index]?.idSala && (
+                  <p className="field-error">{errors.encontros[index]?.idSala?.message}</p>
+                )}
+              </div>
+            </div>
+          ))}
+
+          <div style={{ marginTop: '12px' }}>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() =>
+                append({
+                  diaSemana: 'Quarta-feira',
+                  horarioInicio: '08:00',
+                  horarioFim: '10:00',
+                  idSala: watch('idSala') || 0,
+                })
+              }
+            >
+              <Icon name="plus" size={16} />
+              <span>Adicionar encontro semanal</span>
+            </button>
           </div>
         </fieldset>
 

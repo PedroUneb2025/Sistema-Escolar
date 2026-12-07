@@ -11,10 +11,11 @@ export function TurmaCreate() {
   const handleCreateTurma = async (data: TurmaFormData) => {
     setIsSubmitting(true);
     try {
-      await turmaService.criar(data);
+      const criada = await turmaService.criar(data);
       navigate('/turmas', {
         state: {
           mensagemSucesso: `Turma ${data.codigo} cadastrada com sucesso!`,
+          alertas: criada?.alertas ?? [],
         },
       });
     } finally {

@@ -52,7 +52,10 @@ export function isScheduleConflictError(error: unknown): boolean {
       normalized.includes('horário conflitante') ||
       normalized.includes('schedule conflict') ||
       normalized.includes('conflito de sala') ||
-      normalized.includes('conflito de professor')
+      normalized.includes('conflito de professor') ||
+      normalized.includes('choque na grade') ||
+      normalized.includes('se sobrepõem') ||
+      normalized.includes('se sobrepoem')
     );
   }
 
@@ -61,7 +64,10 @@ export function isScheduleConflictError(error: unknown): boolean {
     return (
       normalized.includes('conflito de horário') ||
       normalized.includes('conflito de horario') ||
-      normalized.includes('schedule conflict')
+      normalized.includes('schedule conflict') ||
+      normalized.includes('choque na grade') ||
+      normalized.includes('se sobrepõem') ||
+      normalized.includes('se sobrepoem')
     );
   }
 
@@ -83,7 +89,14 @@ export interface OpcoesTurma {
   salas: { id_sala: number; codigo: string }[];
 }
 export const turmaService = {
-  listar: () => listarPaginas<Turma>('/turmas'),
+  listar: (params?: { idOferta?: number; semestre?: string; status?: string }) => {
+    const search = new URLSearchParams();
+    if (params?.idOferta !== undefined) search.set('idOferta', String(params.idOferta));
+    if (params?.semestre) search.set('semestre', params.semestre);
+    if (params?.status) search.set('status', params.status);
+    const qs = search.toString();
+    return listarPaginas<Turma>(qs ? `/turmas?${qs}` : '/turmas');
+  },
   async obterPorId(id: string): Promise<Turma> { return (await api.get(`/turmas/${id}`)).data; },
   async opcoes(signal?: AbortSignal): Promise<OpcoesTurma> {
     const [disciplinas, professores, salas] = await Promise.all([
@@ -93,7 +106,18 @@ export const turmaService = {
     ]);
     return { disciplinas, professores, salas };
   },
+  async periodoAtual(signal?: AbortSignal): Promise<{ codigo: string; origem: string } | null> {
+    try {
+      const { data } = await api.get<{ codigo: string; origem: string }>('/periodos/atual', { signal });
+      return data?.codigo ? data : null;
+    } catch {
+      return null;
+    }
+  },
   async criar(dados: TurmaFormData): Promise<Turma> { return (await api.post('/turmas', dados)).data; },
   async atualizar(id: string, dados: TurmaFormData): Promise<Turma> { return (await api.put(`/turmas/${id}`, dados)).data; },
+  async alterarStatus(id: string, status: Turma['status']): Promise<Turma> {
+    return (await api.patch(`/turmas/${id}/status`, { status })).data;
+  },
   async excluir(id: string): Promise<void> { await api.delete(`/turmas/${id}`); },
 };

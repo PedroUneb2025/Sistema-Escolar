@@ -19,13 +19,15 @@ import { CadastroUsuario } from '../pages/usuarios/CadastroUsuario';
 
 import { Senha } from '../pages/Senha';
 import { MeuPainel } from '../pages/professores/MeuPainel';
+import { DiarioTurma } from '../pages/professores/DiarioTurma';
+import { OfertaGradePage } from '../pages/ofertas/OfertaGradePage';
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/recuperar-senha" element={<Senha key="recuperar" modo="recuperar" />} />
       <Route path="/redefinir-senha" element={<Senha key="redefinir" modo="redefinir" />} />
-      <Route element={<ProtectedRoute allowedRoles={['professor']} />}><Route element={<CoreLayout />}><Route path="/professor/turmas" element={<MeuPainel />} /></Route></Route>
+      <Route element={<ProtectedRoute allowedRoles={['professor']} />}><Route element={<CoreLayout />}><Route path="/professor/turmas" element={<MeuPainel />} /><Route path="/professor/turmas/:id" element={<DiarioTurma />} /></Route></Route>
       <Route path="/login" element={<Login />} />
       {/* /mfa-verification removida: o backend (PR feature/backend-setup) não
           implementa MFA hoje — o POST /auth/login já devolve o token final.
@@ -54,6 +56,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['secretaria', 'admin', 'coordenacao', 'professor']} />}>
         <Route element={<CoreLayout />}>
           <Route path="/secretaria/gestao" element={<GestaoSecretaria />} />
+          <Route path="/turmas/:id/diario" element={<DiarioTurma />} />
           {getTurmaRoutes()}
         </Route>
       </Route>
@@ -70,6 +73,8 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRoles={['secretaria', 'admin', 'coordenacao']} />}>
         <Route element={<CoreLayout />}>
+          <Route path="/ofertas" element={<OfertaGradePage />} />
+          <Route path="/ofertas/:id" element={<OfertaGradePage />} />
           <Route path="/curriculo/organizacao" element={<Organizacao />} />
           <Route path="/curriculo/disciplinas/:id/professores" element={<Habilitacao />} />
           {(['cursos', 'disciplinas', 'matrizes'] as const).map((kind) => (

@@ -58,6 +58,7 @@ export function CoreLayout() {
   const staffItems = staffNavigation.filter(item =>
     canManageUsers || !['/alunos', '/professores', '/configuracoes'].includes(item.to));
   const principais: NavigationItem[] = canManageCurriculum ? [...staffItems,
+    { to: '/ofertas', label: 'Ofertas e Grade', icon: 'chart' as const },
     { to: '/curriculo/organizacao', label: 'Organização acadêmica', icon: 'book' as const },
     { to: '/curriculo/cursos', label: 'Cursos', icon: 'book' as const },
     { to: '/curriculo/disciplinas', label: 'Disciplinas', icon: 'book' as const },

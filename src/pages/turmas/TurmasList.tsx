@@ -13,9 +13,12 @@ export function TurmasList() {
   const [erro, setErro] = useState<string | null>(null);
 
   // Mensagem temporária após redirecionamento de cadastro/edição
+  const navState = location.state as { mensagemSucesso?: string; alertas?: string[] } | null;
   const [feedbackMensagem, setFeedbackMensagem] = useState<string | null>(
-    (location.state as { mensagemSucesso?: string } | null)?.mensagemSucesso ?? null,
+    navState?.mensagemSucesso ?? null,
   );
+  const [alertasTurma, setAlertasTurma] = useState<string[]>(navState?.alertas ?? []);
+  const [alterandoStatusId, setAlterandoStatusId] = useState<string | null>(null);
 
   // Filtros
   const [busca, setBusca] = useState('');
@@ -100,6 +103,42 @@ export function TurmasList() {
     }
   };
 
+  const handleAlterarStatus = async (turma: Turma, novoStatus: Turma['status']) => {
+    if (novoStatus === turma.status) return;
+    setAlterandoStatusId(turma.id);
+    setErro(null);
+    try {
+      const atualizada = await turmaService.alterarStatus(turma.id, novoStatus);
+      setTurmas((prev) => prev.map((t) => (t.id === turma.id ? atualizada : t)));
+      setFeedbackMensagem(`Status da turma ${turma.codigo} alterado para "${atualizada.status}".`);
+      setAlertasTurma(atualizada.alertas ?? []);
+    } catch (err) {
+      setErro(
+        err instanceof Error ? err.message : 'Não foi possível alterar o status da turma.',
+      );
+    } finally {
+      setAlterandoStatusId(null);
+    }
+  };
+
+  const transicoesDisponiveis = (atual: Turma['status']): Turma['status'][] => {
+    switch (atual) {
+      case 'planejada':
+        return ['planejada', 'aberta', 'cancelada'];
+      case 'aberta':
+        return ['aberta', 'em andamento', 'cancelada'];
+      case 'em andamento':
+      case 'fechada':
+        return ['em andamento', 'cancelada'];
+      case 'encerrada':
+        return ['encerrada', 'cancelada'];
+      case 'cancelada':
+        return ['cancelada'];
+      default:
+        return [atual];
+    }
+  };
+
   const getStatusBadge = (status: Turma['status']) => {
     switch (status) {
       case 'aberta':
@@ -129,7 +168,11 @@ export function TurmasList() {
             Consulte, cadastre, edite e gerencie as turmas e salas do período letivo.
           </p>
         </div>
-        <div className="page-header__actions">
+        <div className="page-header__actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <Link to="/ofertas" className="secondary-button">
+            <Icon name="chart" size={18} />
+            <span>Ofertas e Grade</span>
+          </Link>
           <Link to="/turmas/nova" className="primary-button create-button">
             <Icon name="plus" size={18} />
             <span>Cadastrar Nova Turma</span>
@@ -177,6 +220,31 @@ export function TurmasList() {
             className="icon-button"
             onClick={() => setFeedbackMensagem(null)}
             aria-label="Fechar mensagem"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* Alertas de grade / lotação retornados ao salvar */}
+      {alertasTurma.length > 0 && (
+        <div className="conflict-alert" role="status" data-testid="turma-save-alerts">
+          <div className="conflict-alert__icon-wrapper">
+            <Icon name="alertTriangle" size={22} />
+          </div>
+          <div className="conflict-alert__body">
+            <strong>Avisos da turma:</strong>
+            <ul>
+              {alertasTurma.map((alerta, i) => (
+                <li key={i}>{alerta}</li>
+              ))}
+            </ul>
+          </div>
+          <button
+            type="button"
+            className="conflict-alert__close"
+            onClick={() => setAlertasTurma([])}
+            aria-label="Fechar avisos"
           >
             <Icon name="close" size={16} />
           </button>
@@ -324,18 +392,40 @@ export function TurmasList() {
                       <span className="semester-pill">{turma.semestre}</span>
                     </td>
                     <td>
-                      <div className="schedule-badge">
-                        <Icon name="clock" size={14} />
-                        <div>
-                          <strong>{turma.diaSemana}</strong>
-                          <small>
-                            {turma.horarioInicio} às {turma.horarioFim}
-                          </small>
+                      {turma.encontros && turma.encontros.length > 0 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          {turma.encontros.map((enc, idx) => (
+                            <div className="schedule-badge" key={enc.id ?? idx}>
+                              <Icon name="clock" size={14} />
+                              <div>
+                                <strong>{enc.diaSemana}</strong>
+                                <small>
+                                  {enc.horarioInicio} às {enc.horarioFim}
+                                </small>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                      </div>
+                      ) : (
+                        <div className="schedule-badge">
+                          <Icon name="clock" size={14} />
+                          <div>
+                            <strong>{turma.diaSemana || '—'}</strong>
+                            <small>
+                              {turma.horarioInicio && turma.horarioFim
+                                ? `${turma.horarioInicio} às ${turma.horarioFim}`
+                                : 'Sem horário'}
+                            </small>
+                          </div>
+                        </div>
+                      )}
                     </td>
                     <td>
-                      <span className="room-label">{turma.sala}</span>
+                      <span className="room-label">
+                        {turma.encontros && turma.encontros.length > 1
+                          ? Array.from(new Set(turma.encontros.map((e) => e.sala).filter(Boolean))).join(', ')
+                          : turma.sala || '—'}
+                      </span>
                     </td>
                     <td>
                       <div className="vagas-cell">
@@ -354,9 +444,37 @@ export function TurmasList() {
                         </div>
                       </div>
                     </td>
-                    <td>{getStatusBadge(turma.status)}</td>
+                    <td>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {getStatusBadge(turma.status)}
+                        <select
+                          aria-label={`Alterar status da turma ${turma.codigo}`}
+                          value={turma.status === 'fechada' ? 'em andamento' : turma.status}
+                          disabled={alterandoStatusId === turma.id || turma.status === 'cancelada'}
+                          onChange={(e) =>
+                            void handleAlterarStatus(turma, e.target.value as Turma['status'])
+                          }
+                          style={{ fontSize: '0.78rem', padding: '2px 4px' }}
+                        >
+                          {transicoesDisponiveis(turma.status).map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </td>
                     <td className="text-right">
                       <div className="table-actions">
+                        <Link
+                          to={`/turmas/${turma.id}/diario`}
+                          className="action-button"
+                          title="Diário de chamada e notas"
+                          aria-label={`Diário da turma ${turma.codigo}`}
+                        >
+                          <Icon name="book" size={16} />
+                          <span>Diário</span>
+                        </Link>
                         <Link
                           to={`/turmas/${turma.id}/editar`}
                           className="action-button action-button--edit"

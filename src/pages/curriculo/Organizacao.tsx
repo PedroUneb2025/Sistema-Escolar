@@ -85,8 +85,10 @@ export function Organizacao() {
       <button disabled={op.ocupado} onClick={() => void op.executar(async () => editarPeriodo((await api.get<Periodo>('/periodos/' + p.id)).data))}>Editar</button>{' '}
       <button disabled={op.ocupado} onClick={() => excluir('/periodos/' + p.id, p.codigo)}>Excluir</button></li>)}</ul>
     <h2>Ofertas</h2>
+    <p><Link to="/ofertas">Abrir painel de Ofertas e Grade Semanal</Link></p>
     {ofertas.dados?.length === 0 && <p>Nenhuma oferta cadastrada.</p>}
     <ul>{ofertas.dados?.map(o => <li key={o.id}>{o.cursoNome} · {o.periodo}{' '}
+      <Link to={'/ofertas/' + o.id}>Gerenciar oferta e grade</Link>{' '}
       <button disabled={op.ocupado} onClick={() => excluir('/ofertas/' + o.id, 'a oferta de ' + o.cursoNome)}>Excluir oferta</button></li>)}</ul>
   </section>;
 }

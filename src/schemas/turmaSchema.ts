@@ -20,6 +20,32 @@ const statusValidos: [StatusTurma, ...StatusTurma[]] = [
 
 const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
+export const encontroSchema = z
+  .object({
+    diaSemana: z.enum(diasValidos, {
+      message: 'Selecione um dia da semana válido.',
+    }),
+    horarioInicio: z
+      .string()
+      .regex(timeRegex, 'Horário inicial inválido. Use o formato HH:MM (ex: 08:00).'),
+    horarioFim: z
+      .string()
+      .regex(timeRegex, 'Horário final inválido. Use o formato HH:MM (ex: 10:00).'),
+    idSala: z.number().int().positive('Selecione uma sala.'),
+  })
+  .refine(
+    (data) => {
+      if (!timeRegex.test(data.horarioInicio) || !timeRegex.test(data.horarioFim)) {
+        return true;
+      }
+      return data.horarioFim > data.horarioInicio;
+    },
+    {
+      message: 'O horário de término deve ser posterior ao horário de início.',
+      path: ['horarioFim'],
+    },
+  );
+
 export const turmaSchema = z
   .object({
     codigo: z
@@ -43,6 +69,7 @@ export const turmaSchema = z
       .string()
       .regex(timeRegex, 'Horário final inválido. Use o formato HH:MM (ex: 10:00).'),
     idSala: z.number().int().positive('Selecione uma opção.'),
+    encontros: z.array(encontroSchema).optional(),
     vagas: z
       .number({ message: 'Informe uma quantidade válida de vagas.' })
       .int('A quantidade de vagas deve ser um número inteiro.')

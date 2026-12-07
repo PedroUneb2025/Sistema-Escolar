@@ -16,6 +16,25 @@ export type StatusTurma =
   | 'cancelada'
   | 'fechada';
 
+export type NaturezaTurma = 'obrigatoria' | 'optativa';
+
+export interface Encontro {
+  id?: number;
+  diaSemana: DiaSemana;
+  diaSemanaNumero?: number;
+  horarioInicio: string;
+  horarioFim: string;
+  idSala: number;
+  sala?: string;
+}
+
+export interface EncontroWrite {
+  diaSemana: DiaSemana;
+  horarioInicio: string;
+  horarioFim: string;
+  idSala: number;
+}
+
 export interface Turma {
   id: string;
   idDisciplina?: number;
@@ -32,9 +51,21 @@ export interface Turma {
   vagas: number;           // Ex: 40
   vagasOcupadas: number;   // Ex: 28
   status: StatusTurma;
+  idOferta?: number | null;
+  semestreCurso?: number | null;
+  identificador?: string | null;
+  natureza?: NaturezaTurma | null;
+  cargaHoraria?: number | null;
+  encontros?: Encontro[];
+  alertas?: string[];
 }
 
-export type TurmaFormData = Omit<Turma, 'id' | 'vagasOcupadas' | 'disciplina' | 'professor' | 'sala' | 'idDisciplina' | 'idProfessor' | 'idSala'> & { idDisciplina: number; idProfessor: number; idSala: number };
+export type TurmaFormData = Omit<Turma, 'id' | 'vagasOcupadas' | 'disciplina' | 'professor' | 'sala' | 'idDisciplina' | 'idProfessor' | 'idSala' | 'encontros' | 'alertas'> & {
+  idDisciplina: number;
+  idProfessor: number;
+  idSala: number;
+  encontros?: EncontroWrite[];
+};
 
 export interface TurmaFiltros {
   busca: string;
